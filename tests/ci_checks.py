@@ -3029,6 +3029,85 @@ ATLAS_FRAMES = r'''async () => {
   return { pass: problems.length === 0, problems, packs: Object.keys(listed).length, frames: count, menu: menuNames.length };
 }'''
 
+HERO_FRAME_CLEAN = r'''async (bases) => {
+  // Hero art guard. A baked-in ground shadow or a dark wedge between the legs
+  // shows up as a solid block of opaque near-black pixels (luma < 40, alpha > 200)
+  // in the feet band: the bottom 20% of the frame's opaque bounding box. Ink
+  // outlines are thin, so the mask is eroded with a 3x3 square first; then the
+  // largest 4-connected block left in the band must stay at or under MAX_BLOCK px.
+  // Current frames peak at ~400 px (staff fall); the pre-cleanup Karate frames
+  // (before 7199fa3) measure 1500-2400 px.
+  const MAX_BLOCK = 800, BAND = 0.2, LUMA = 40, ALPHA = 200;
+  const problems = [], rows = [];
+  const heroes = ['karate', 'staff', 'blade'];
+  bases = bases || {};
+  let frames = 0;
+  for (const id of heroes) {
+    const base = bases[id] || ('assets/characters/' + id + '/');
+    let json = null, img = null;
+    try {
+      const res = await fetch(base + 'atlas.json');
+      if (!res.ok) { problems.push(id + ' json ' + res.status); continue; }
+      json = await res.json();
+      const blob = await (await fetch(base + 'atlas.webp')).blob();
+      img = await createImageBitmap(blob);
+    } catch (err) { problems.push(id + ' load ' + err); continue; }
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width; canvas.height = img.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0);
+    let worst = { name: '', block: 0 };
+    for (const [name, data] of Object.entries(json.frames || {})) {
+      if (data.rotated) { problems.push(name + ' rotated'); continue; }
+      const { x, y, w, h } = data.frame;
+      const px = ctx.getImageData(x, y, w, h).data;
+      const dark = new Uint8Array(w * h);
+      let top = -1, bot = -1;
+      for (let j = 0; j < h; j++) {
+        for (let i = 0; i < w; i++) {
+          const o = (j * w + i) * 4, a = px[o + 3];
+          if (a <= ALPHA) continue;
+          if (top < 0) top = j;
+          bot = j;
+          if (0.299 * px[o] + 0.587 * px[o + 1] + 0.114 * px[o + 2] < LUMA) dark[j * w + i] = 1;
+        }
+      }
+      frames++;
+      if (top < 0) continue;
+      const cut = Math.floor(bot - (bot - top) * BAND);
+      const core = new Uint8Array(w * h);
+      for (let j = Math.max(cut, 1); j < h - 1; j++) {
+        for (let i = 1; i < w - 1; i++) {
+          let all = 1;
+          for (let dj = -1; dj <= 1 && all; dj++) for (let di = -1; di <= 1; di++) if (!dark[(j + dj) * w + i + di]) { all = 0; break; }
+          core[j * w + i] = all;
+        }
+      }
+      let block = 0;
+      const stack = [];
+      for (let k = 0; k < w * h; k++) {
+        if (!core[k]) continue;
+        core[k] = 0; stack.push(k);
+        let size = 0;
+        while (stack.length) {
+          const c = stack.pop(); size++;
+          const ci = c % w, cj = (c - ci) / w;
+          if (ci > 0 && core[c - 1]) { core[c - 1] = 0; stack.push(c - 1); }
+          if (ci < w - 1 && core[c + 1]) { core[c + 1] = 0; stack.push(c + 1); }
+          if (cj > 0 && core[c - w]) { core[c - w] = 0; stack.push(c - w); }
+          if (cj < h - 1 && core[c + w]) { core[c + w] = 0; stack.push(c + w); }
+        }
+        if (size > block) block = size;
+      }
+      if (block > worst.block) worst = { name, block };
+      if (block > MAX_BLOCK) problems.push(name + ' dark block ' + block + 'px in feet band (max ' + MAX_BLOCK + ')');
+    }
+    rows.push({ hero: id, frames: Object.keys(json.frames || {}).length, worst: worst.name, block: worst.block });
+  }
+  if (frames < 100) problems.push('only ' + frames + ' hero frames scanned');
+  return { pass: problems.length === 0, problems, rows, max: MAX_BLOCK };
+}'''
+
 DEATH_FALL = r'''() => {
   // Knockdown and KO must paint <name>-fall, advance off the standing first frame
   // while animT stays frozen (the beat 'em up death path only calls updateRagdoll),
@@ -3036,9 +3115,16 @@ DEATH_FALL = r'''() => {
   const out = { pass: true, problems: [], rows: [] };
   const fail = (msg) => { out.pass = false; out.problems.push(msg); };
   const visible = () => Game.phaserScene.children.list.filter(o => o.visible && o.type === 'Image' && o.texture);
+  // Per-character atlases: the frame identity is the atlas frame name
+  // (<name>-<clip>-<N>, the old PNG file name without .png). Fall back to a
+  // per-frame texture key so the check still reads a standalone frame texture.
+  const frameId = (o) => {
+    const frame = o.frame && o.frame.name != null ? String(o.frame.name) : '';
+    return frame && frame !== '__BASE' ? frame : String(o.texture.key);
+  };
   const keyOf = (prefix) => {
-    const img = visible().find(o => String(o.texture.key).indexOf(prefix) === 0);
-    return img ? String(img.texture.key) : '';
+    const img = visible().find(o => frameId(o).indexOf(prefix) === 0);
+    return img ? frameId(img) : '';
   };
   const counts = {
     karate: 8, staff: 8, blade: 8, brawler: 8, rusher: 8,
@@ -3159,9 +3245,16 @@ WALK_CYCLE = r'''() => {
   const out = { pass: true, problems: [], rows: [] };
   const fail = (msg) => { out.pass = false; out.problems.push(msg); };
   const visible = () => Game.phaserScene.children.list.filter(o => o.visible && o.type === 'Image' && o.texture);
+  // Per-character atlases: the frame identity is the atlas frame name
+  // (<name>-<clip>-<N>, the old PNG file name without .png). Fall back to a
+  // per-frame texture key so the check still reads a standalone frame texture.
+  const frameId = (o) => {
+    const frame = o.frame && o.frame.name != null ? String(o.frame.name) : '';
+    return frame && frame !== '__BASE' ? frame : String(o.texture.key);
+  };
   const keyOf = (prefix) => {
-    const img = visible().find(o => String(o.texture.key).indexOf(prefix) === 0);
-    return img ? String(img.texture.key) : '';
+    const img = visible().find(o => frameId(o).indexOf(prefix) === 0);
+    return img ? frameId(img) : '';
   };
   try {
     if (!Game.paintPhaser || !Game.phaserScene) { fail('paint missing'); return out; }
@@ -3642,6 +3735,14 @@ def main():
             if not atlas_frames.get('pass'):
                 failures.append('Atlas frames failed: every animation frame name must exist in that character\'s atlas.json: '
                                 + json.dumps(atlas_frames.get('problems')))
+            try:
+                hero_clean = load_page.evaluate(HERO_FRAME_CLEAN)
+            except Exception as exc:
+                hero_clean = {'pass': False, 'problems': [str(exc)]}
+            print('hero frame clean', json.dumps({k: v for k, v in hero_clean.items() if k != 'pass'}))
+            if not hero_clean.get('pass'):
+                failures.append('Hero frame clean failed: no Karate, Staff or Blade atlas frame may carry a baked ground shadow or dark wedge (a solid block of opaque near-black pixels, luma < 40 and alpha > 200, larger than '
+                                + str(hero_clean.get('max', 800)) + 'px after a 3x3 erosion, in the bottom 20% of the frame): ' + json.dumps(hero_clean.get('problems')))
             if not loaded.get('pass') or load_problems:
                 failures.append('Texture load failed: game preload left Karate frames missing, loaded a combo texture, or reported a missing file: '
                                 + json.dumps({'loaded': {k: v for k, v in loaded.items() if k != 'pass'}, 'http': load_problems[:8]}))
@@ -3667,6 +3768,17 @@ def main():
                 if not heavy_sprites.get('pass'):
                     failures.append('Heavy sprites failed: expected heavy-* frames (no vector plate) at scale 1.12 with feet on the shared floor line, and slam frames following timing [10,10,10,4,14,12,10,8,4] across the existing wind-up, swing, and recovery: '
                                     + json.dumps({k: v for k, v in heavy_sprites.items() if k != 'pass'}))
+                # DEATH_FALL / WALK_CYCLE read atlas frame names. Under automation the
+                # harness queues every stage pack with the hero atlases; wait for all of them.
+                posed_packs = ['karate', 'staff', 'blade', 'brawler', 'rusher', 'grappler', 'heavy', 'block-captain', 'dockmaster']
+                try:
+                    load_page.wait_for_function(
+                        """(packs) => {
+                          const s = Game.phaserScene;
+                          return !!s && packs.every(p => s.textures.exists(p) && s.textures.get(p).has(p + '-fall-0') && s.textures.get(p).has(p + '-walk-0'));
+                        }""", arg=posed_packs, timeout=20000)
+                except Exception as exc:
+                    failures.append('Posed atlases did not load for the death fall / walk cycle checks: ' + str(exc))
                 death_fall = load_page.evaluate(DEATH_FALL)
                 print('death fall', json.dumps({k: v for k, v in death_fall.items() if k != 'pass'}))
                 if not death_fall.get('pass'):
