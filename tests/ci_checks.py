@@ -5,8 +5,13 @@ Beat 'em up and Practice harnesses, plus edge clearance at 667x375 and 844x390:
 Beat 'em up fighters must stay inside the 2%..98% screen band.
 Beat 'em up player sprites (Karate, Staff, Blade) must match a scaleMul-1 Brawler's
 on-screen height within 2% at the same depth. Practice keeps drawS().
+A downed fighter (knockdown or KO) must draw its own fall clip, play it once, and
+hold the last frame. Walk clips must show at least two frames and loop (repeat -1).
 
 The seeded 1v1 parity digest was retired with 1v1 mode.
+Damage popups show a whole number and stack per target inside 0.25s.
+The YOU tag keeps a white fill, a 2px #1A1210 stroke, and weight 700.
+The MOVE / LANE hint uses fill #FFF6E4, that same stroke, and 85% opacity.
 
 Usage: python3 tests/ci_checks.py
 """
@@ -676,7 +681,7 @@ GRAPPLER = r"""
     && r.interrupt.kind === 'hit' && !r.interrupt.caught && r.interrupt.held === 0
     // Catch on the first reach frame in range; hold exactly headbuttAt frames, headbutt = release, then hitRecovery.
     && su.caught === tl.su + 1 && su.held === sp.headbuttAt && su.pinned && su.release === 'headbutt' && su.releaseFrame === tl.su + 1 + sp.headbuttAt
-    && Math.abs(su.hpLoss - su.expectDmg) < 1e-6 && su.noRegrab === sp.noRegrab && su.stun === sp.stun && su.vxAway && su.strikes === 0
+    && Math.abs(su.hpLoss - su.expectDmg) < 1e-6 && su.noRegrab === sp.noRegrab && su.stun === Math.round(sp.stun * PLAYER_DEFENSE.stunTaken) && su.vxAway && su.strikes === 0
     && su.frames === tl.su + 1 + sp.headbuttAt + Math.max(1, Math.round(sp.hitRecovery * PACE.enemy)) && su.phases === 'xw,xh,xb,xs,xg' && su.coolT > 0
     && r.noRegrabFrames === Math.round(sp.noRegrab * 60) && !r.regrabBlocked.caught && r.regrabBlocked.reasons.includes('no-regrab')
     && r.holderHit.release === 'holder-hit' && r.holderHit.hpLoss === 0 && r.holderHit.others === 'held' && r.holderHit.heldHp === 0 && Math.abs(r.holderHit.noRegrab - (sp.noRegrab - Game.STEP)) < 1e-9
@@ -810,7 +815,7 @@ DISRUPTOR = r"""
     && d.zoneFrame === tl.su + 1 && d.poseAtZone === 'da' && d.frames === tl.total && d.strikes === 0 && d.faces.join() === '-1' && Math.abs(d.back - sp.backStep) < 1e-6
     && d.phases === 'dw,da,dr,dg' && d.zoneX === d.expectX && d.zoneDepth === .5 && d.coolT > 0 && d.zones === 1 && r.secondPlace
     // Warning first: no damage before frame warn+1; exactly one zap of dmg x difficulty with the short stun; removed after warn+live.
-    && once(r.inside) && r.inside.hits[0] === sp.warn + 1 && Math.abs(r.inside.dmg - r.expectDmg) < 1e-6 && r.inside.stun === sp.stun
+    && once(r.inside) && r.inside.hits[0] === sp.warn + 1 && Math.abs(r.inside.dmg - r.expectDmg) < 1e-6 && r.inside.stun === Math.round(sp.stun * PLAYER_DEFENSE.stunTaken)
     && r.inside.maxT === end && r.inside.removedAt === end + 1 && r.inside.xFixed && r.inside.draws.warn > 0 && r.inside.draws.live > 0
     && once(r.edge) && r.stepOut.hits.length === 0 && r.outside.hits.length === 0
     && r.lane.join() === '1,0,0' && r.laneChange === 0 && r.lateEntry.join() === '80' && r.invuln.join() === '70' && r.air === 0 && once(r.blocking)
@@ -1267,26 +1272,29 @@ STAGE1 = r"""
   r.stats = [A.brawler.health, A.brawler.speed, A.brawler.combo, A.rusher.health, A.rusher.speed, A.rusher.rush].join('/');
   const hash = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
   r.moveHash = hash(JSON.stringify([A.brawler, A.rusher, EnemyCombos.jabCross, EnemyRushes.shoulder]));
-  // --- Attacker cap follows difficulty: Easy 2, Normal 3, Hard 4. Four enemies, so the cap is the most that tell.
+  // --- Attacker slots follow ArcadeDiff. Four enemies, so the cap is how many may walk in.
+  // attackGap staggers swing starts, so simultaneous tells can sit under the slot cap. They may not exceed it.
   BeatEmUp.stage = 1; Game.phase = 'fight'; Game.fighting = 1; Math.random = () => .01;
   const p = fighters[0]; p.reset(600, 1); player.f = p; player.depth = .5; p.hp = 1e4;
-  const caps = {};
+  const caps = {}, slots = {};
   for (const level of ['easy', 'normal', 'hard']) {
     Game.arcadeLevel = level;
+    BeatEmUp.attackGapT = 0; BeatEmUp.attackGapOwner = null;
     BeatEmUp.cast = [player, ...['brawler', 'rusher', 'brawler', 'rusher'].map((k, i) => { const e = BeatEmUp.makeEnemy(k, 600 + (i % 2 ? 1 : -1) * (40 + 4 * i), .5); e.ai.cool = 0; return e; })];
-    let maxAct = 0;
+    let maxAct = 0, maxSlots = 0;
     for (let i = 0; i < 300; i++) {
       BeatEmUp.updateGroupAI(Game.STEP, player);
       const act = BeatEmUp.cast.filter(e => e.role === 'enemy' && (e.ai.tellT > 0 || e.f.atk)).length;
       maxAct = Math.max(maxAct, act);
+      maxSlots = Math.max(maxSlots, BeatEmUp.attackersNow ? BeatEmUp.attackersNow.size : 0);
       BeatEmUp.cast.forEach(e => { if (e.role === 'enemy' && e.ai.tellT <= 0) e.ai.cool = 0; });
     }
-    caps[level] = maxAct;
+    caps[level] = maxAct; slots[level] = maxSlots;
   }
   Game.arcadeLevel = 'normal';
   Math.random = prev.random;
-  r.attackers = caps;
-  r.capOk = caps.easy === 2 && caps.normal === 3 && caps.hard === 4;
+  r.attackers = caps; r.slots = slots;
+  r.capOk = ['easy', 'normal', 'hard'].every(level => slots[level] === ArcadeDiff[level].attackers && caps[level] <= ArcadeDiff[level].attackers && caps[level] >= 1);
   Object.assign(BeatEmUp, { stage: prev.stage, cast: prev.cast, cameraX: prev.cameraX, lockL: prev.lockL, lockR: prev.lockR, wave: prev.wave, waveSpawnQueue: prev.queue, waveSpawnTimer: prev.timer });
   Object.assign(Game, { arcadeLevel: prev.level, mode: prev.mode, phase: prev.phase, banner: prev.banner, bannerT: prev.bannerT, fighting: prev.fighting });
   r.pass = r.stage1Ok && r.stage1DefsOk && r.stage1SpawnedOk && r.fallbackOk && r.chainOk && r.stats === '110/0.95/jabCross/80/1.35/shoulder' && r.moveHash === '29a4f6df' && r.capOk;
@@ -1355,6 +1363,7 @@ STAGE2 = r"""
     }
     return o;
   };
+  BeatEmUp.attackGapT = 0; BeatEmUp.attackGapOwner = null;
   BeatEmUp.cast = [player, ...wave3()];
   r.ai = run(300);
   // one Grappler holding (G index 0): the other Grappler never tells while it holds, Brawlers still attack
@@ -1364,8 +1373,8 @@ STAGE2 = r"""
   const w3 = farG1(); w3[0].f.grabVictim = p;
   r.aiHold = run(200);
   w3[0].f.grabVictim = null; Math.random = prev.random;
-  r.aiOk = r.ai.maxAct === 3 && r.ai.maxGrab === 1 && r.ai.brawlerTell && r.aiControl.grabTells[1] > 0
-    && r.aiHold.maxAct <= 3 && !r.aiHold.grabTells[1] && r.aiHold.brawlerTell;
+  r.aiOk = r.ai.maxAct === ArcadeDiff.normal.attackers && r.ai.maxGrab === 1 && r.ai.brawlerTell && r.aiControl.grabTells[1] > 0
+    && r.aiHold.maxAct <= ArcadeDiff.normal.attackers && !r.aiHold.grabTells[1] && r.aiHold.brawlerTell;
   // --- No grace window: right after a release (noRegrab running, no heldBy) Brawlers are still eligible and can tell
   const w4 = wave3(); BeatEmUp.cast = [player, ...w4]; p.noRegrabT = 1.5; p.heldBy = null; Math.random = () => .01;
   r.afterRelease = run(60, () => { p.noRegrabT = Math.max(0, p.noRegrabT - Game.STEP); });
@@ -3020,6 +3029,548 @@ ATLAS_FRAMES = r'''async () => {
   return { pass: problems.length === 0, problems, packs: Object.keys(listed).length, frames: count, menu: menuNames.length };
 }'''
 
+DEATH_FALL = r'''() => {
+  // Knockdown and KO must paint <name>-fall, advance off the standing first frame
+  // while animT stays frozen (the beat 'em up death path only calls updateRagdoll),
+  // play once, and hold the last frame. idle/walk must not take the sprite back.
+  const out = { pass: true, problems: [], rows: [] };
+  const fail = (msg) => { out.pass = false; out.problems.push(msg); };
+  const visible = () => Game.phaserScene.children.list.filter(o => o.visible && o.type === 'Image' && o.texture);
+  const keyOf = (prefix) => {
+    const img = visible().find(o => String(o.texture.key).indexOf(prefix) === 0);
+    return img ? String(img.texture.key) : '';
+  };
+  const counts = {
+    karate: 8, staff: 8, blade: 8, brawler: 8, rusher: 8,
+    grappler: 6, heavy: 6, 'block-captain': 8, dockmaster: 6,
+  };
+  const readFall = (prefix) => {
+    Game.paintPhaser();
+    const fall = keyOf(prefix + '-fall-');
+    if (!fall) { fail(prefix + ' stood as ' + (keyOf(prefix + '-') || 'nothing')); return -1; }
+    return +fall.slice((prefix + '-fall-').length);
+  };
+  const expectIndex = (elapsed, count) => Math.max(0, Math.min(count - 1, Math.floor(elapsed * 12)));
+  const stepRagdoll = (entry, n) => {
+    for (let i = 0; i < n; i++) {
+      if (entry.f.hp <= 0) {
+        if (entry.f.ragdollActive && entry.f.ragdollElapsed < 2) BeatEmUp.withDepth(entry, () => entry.f.updateRagdoll(1 / 60));
+      } else BeatEmUp.withDepth(entry, () => entry.f.updateRagdoll(1 / 60));
+      entry.f.vx = 0; entry.f.vy = 0; entry.f.y = 0; entry.f.grounded = true;
+    }
+  };
+  try {
+    if (!Game.paintPhaser || !Game.phaserScene) { fail('paint missing'); return out; }
+    Game.frame = function(){};
+    Game.fit();
+    Game.selectClass('freehand');
+    BeatEmUp.begin();
+    Game.frame = function(){};
+    const player = BeatEmUp.playerEntry();
+    const depth = 0.55;
+    const captain = BeatEmUp.makeEnemy('boss', 880, depth);
+    captain.f.bossProfile = { signature: { key: 'bossBlockParty' }, scale: 1.25 };
+    captain.scaleMul = 1.25;
+    const dock = BeatEmUp.makeEnemy('boss', 1000, depth);
+    dock.f.bossProfile = { signature: { key: 'bossDockHaulIn' }, scale: 1.28 };
+    dock.scaleMul = 1.28;
+    const enemies = [
+      ['brawler', BeatEmUp.makeEnemy('brawler', 400, depth)],
+      ['rusher', BeatEmUp.makeEnemy('rusher', 520, depth)],
+      ['grappler', BeatEmUp.makeEnemy('grappler', 640, depth)],
+      ['heavy', BeatEmUp.makeEnemy('heavy', 760, depth)],
+      ['block-captain', captain],
+      ['dockmaster', dock],
+    ];
+    const prep = (f) => {
+      f.y = 0; f.vy = 0; f.vx = 0; f.grounded = true; f.atk = null; f.flash = 0; f.face = 1;
+      f.animT = 3; f._clipName = 'idle'; f._staffClip = 'idle'; f._bladeClip = 'idle'; f._posedClip = 'idle';
+      f.ragdollActive = false; f.ragdollKO = false; f.ragdollElapsed = 0; f.ragdollAngle = 0;
+      f.hp = 100; f.state = 'idle';
+    };
+    const show = (entries) => {
+      BeatEmUp.cast = entries;
+      BeatEmUp.boss = null; BeatEmUp.cameraX = 0; BeatEmUp.waveSpawnQueue = [];
+      BeatEmUp.eventT = 0; BeatEmUp.stageIntroT = 0; BeatEmUp.showGo = 0; BeatEmUp.stageOver = 0;
+      Game.banner = ''; Game.phase = 'fight'; Game.fighting = 1; Game.mode = 'beatemup';
+    };
+    const heroes = [['karate', 'freehand', player], ['staff', 'staff', player], ['blade', 'blade', player]];
+    const run = (label, prefix, entry, lethal) => {
+      const count = counts[prefix];
+      const f = entry.f;
+      prep(f);
+      entry.depth = depth; f.depth = depth;
+      f.hp = lethal ? 0 : 80;
+      f.state = lethal ? 'ko' : 'knockdown';
+      f.ragdollActive = true; f.ragdollKO = !!lethal; f.ragdollElapsed = 0;
+      f.animT = 4;
+      const anim = f.animT;
+      const at0 = readFall(prefix);
+      if (at0 !== 0) fail(label + ' frame0 ' + at0);
+      f.ragdollElapsed = 0.25;
+      const midSet = readFall(prefix);
+      if (midSet !== expectIndex(0.25, count)) fail(label + ' mid-set ' + midSet);
+      f.ragdollElapsed = 0; f.vx = 0; f.vy = 0; f.y = 0; f.grounded = true;
+      stepRagdoll(entry, 18);
+      const mid = readFall(prefix);
+      const midExpect = expectIndex(f.ragdollElapsed, count);
+      if (mid !== midExpect || mid < 1 || mid >= count - 1) fail(label + ' mid ' + mid + ' elapsed ' + f.ragdollElapsed);
+      let held = mid;
+      if (lethal) {
+        // KO never gets up. Stay inside the 2s corpse window, past one full clip,
+        // and confirm the index does not wrap back to the standing frame.
+        stepRagdoll(entry, 70);
+        held = readFall(prefix);
+        if (held !== count - 1) fail(label + ' hold ' + held + ' elapsed ' + f.ragdollElapsed);
+        f.ragdollElapsed = 1.5;
+        if (readFall(prefix) !== count - 1) fail(label + ' repeated');
+      }
+      const shown = lethal ? count - 1 : mid;
+      f.state = 'idle';
+      if (readFall(prefix) !== shown) fail(label + ' idle overrode');
+      f.state = 'walk';
+      if (readFall(prefix) !== shown) fail(label + ' walk overrode');
+      if (f.animT !== anim) fail(label + ' animT moved');
+      out.rows.push({ who: label, frames: count, mid: mid, hold: held, elapsed: +f.ragdollElapsed.toFixed(3) });
+    };
+    for (const [prefix, classId, entry] of heroes) {
+      Game.selectClass(classId);
+      player.f.setClass(classId);
+      show([player]);
+      run(prefix + ' knockdown', prefix, entry, false);
+      run(prefix + ' ko', prefix, entry, true);
+    }
+    for (const [prefix, entry] of enemies) {
+      prep(player.f);
+      player.f.setClass('freehand');
+      show([player, entry]);
+      run(prefix + ' knockdown', prefix, entry, false);
+      run(prefix + ' ko', prefix, entry, true);
+    }
+  } catch (err) {
+    fail(String(err && err.stack || err));
+  }
+  return out;
+}'''
+
+WALK_CYCLE = r'''() => {
+  // Walk playback loops (Phaser repeat -1). The project picks frames by hand, so
+  // this samples the painted index: >=2 distinct frames, order 0..n-1, then 0 again.
+  const out = { pass: true, problems: [], rows: [] };
+  const fail = (msg) => { out.pass = false; out.problems.push(msg); };
+  const visible = () => Game.phaserScene.children.list.filter(o => o.visible && o.type === 'Image' && o.texture);
+  const keyOf = (prefix) => {
+    const img = visible().find(o => String(o.texture.key).indexOf(prefix) === 0);
+    return img ? String(img.texture.key) : '';
+  };
+  try {
+    if (!Game.paintPhaser || !Game.phaserScene) { fail('paint missing'); return out; }
+    Game.frame = function(){};
+    Game.fit();
+    BeatEmUp.begin();
+    Game.frame = function(){};
+    const player = BeatEmUp.playerEntry();
+    const depth = 0.55;
+    const show = (entries) => {
+      BeatEmUp.cast = entries;
+      BeatEmUp.boss = null; BeatEmUp.cameraX = 0; BeatEmUp.waveSpawnQueue = [];
+      BeatEmUp.eventT = 0; BeatEmUp.stageIntroT = 0; BeatEmUp.showGo = 0; BeatEmUp.stageOver = 0;
+      Game.banner = ''; Game.phase = 'fight'; Game.fighting = 1; Game.mode = 'beatemup';
+    };
+    const alive = (f) => {
+      f.hp = 100; f.ragdollActive = false; f.ragdollKO = false; f.ragdollElapsed = 0;
+      f.atk = null; f.y = 0; f.flash = 0; f.face = 1; f.depth = depth;
+      f._clipName = ''; f._staffClip = ''; f._bladeClip = ''; f._posedClip = '';
+    };
+    const check = (label, prefix, count, setClock) => {
+      const order = [];
+      for (let i = 0; i <= count; i++) {
+        setClock(i);
+        Game.paintPhaser();
+        const key = keyOf(prefix + '-walk-');
+        order.push(key ? key.slice((prefix + '-walk-').length) : '?');
+      }
+      const distinct = {};
+      for (let i = 0; i < count; i++) distinct[order[i]] = 1;
+      const n = Object.keys(distinct).length;
+      const expect = [];
+      for (let i = 0; i < count; i++) expect.push(String(i));
+      expect.push('0');
+      const loop = order[count] === '0' && order[count - 1] === String(count - 1);
+      if (n < 2) fail(label + ' distinct ' + n + ' [' + order.join(',') + ']');
+      if (!loop || order.join(',') !== expect.join(',')) fail(label + ' repeat ' + order.join(',') + ' expected ' + expect.join(','));
+      out.rows.push({ who: label, order: order.join(','), distinct: n, repeat: loop ? -1 : 0 });
+    };
+    const heroes = [['karate', 'freehand', 8], ['staff', 'staff', 8], ['blade', 'blade', 8]];
+    for (const [prefix, classId, count] of heroes) {
+      Game.selectClass(classId);
+      player.f.setClass(classId);
+      player.depth = depth;
+      alive(player.f);
+      player.f.state = 'walk';
+      show([player]);
+      const fps = PACE.spriteFps;
+      check(prefix, prefix, count, (i) => { player.f.state = 'walk'; player.f.animT = (i + 0.5) / fps; player.f.walkPx = 0; });
+    }
+    const captain = BeatEmUp.makeEnemy('boss', 800, depth);
+    captain.f.bossProfile = { signature: { key: 'bossBlockParty' }, scale: 1.25 };
+    const dock = BeatEmUp.makeEnemy('boss', 900, depth);
+    dock.f.bossProfile = { signature: { key: 'bossDockHaulIn' }, scale: 1.28 };
+    const list = [
+      ['brawler', BeatEmUp.makeEnemy('brawler', 400, depth), 8],
+      ['rusher', BeatEmUp.makeEnemy('rusher', 500, depth), 8],
+      ['grappler', BeatEmUp.makeEnemy('grappler', 600, depth), 6],
+      ['heavy', BeatEmUp.makeEnemy('heavy', 700, depth), 8],
+      ['block-captain', captain, 8],
+      ['dockmaster', dock, 6],
+    ];
+    alive(player.f);
+    player.f.setClass('freehand');
+    player.f.state = 'idle';
+    for (const [prefix, entry, count] of list) {
+      entry.depth = depth;
+      alive(entry.f);
+      entry.f.state = 'walk';
+      show([player, entry]);
+      const step = 148 / count;
+      check(prefix, prefix, count, (i) => { entry.f.state = 'walk'; entry.f.walkPx = (i + 0.5) * step; entry.f.animT = 0; });
+    }
+  } catch (err) {
+    fail(String(err && err.stack || err));
+  }
+  return out;
+}'''
+
+HUD_LABELS = r'''() => {
+  // YOU tag (canvas stroke) and the MOVE / LANE hint (CSS). Styles only.
+  const rgb = (s) => {
+    const text = String(s || '').trim().toLowerCase();
+    const m = text.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+    if (m) return [+m[1], +m[2], +m[3]];
+    let hex = text.replace('#', '');
+    if (hex.length === 3) hex = hex.split('').map(ch => ch + ch).join('');
+    if (/^[0-9a-f]{6}/.test(hex)) return [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
+    return null;
+  };
+  const same = (a, b) => !!(a && b && a[0] === b[0] && a[1] === b[1] && a[2] === b[2]);
+  const out = { problems: [] };
+  const fail = (msg) => { out.problems.push(msg); };
+  const INK = [26, 18, 16], CREAM = [255, 246, 228], WHITE = [255, 255, 255];
+  try {
+    const hintEl = document.querySelector('.move-stick');
+    if (!hintEl) fail('move stick missing');
+    else {
+      const cs = getComputedStyle(hintEl, '::after');
+      const strokeW = cs.webkitTextStrokeWidth || cs.getPropertyValue('-webkit-text-stroke-width');
+      const strokeC = cs.webkitTextStrokeColor || cs.getPropertyValue('-webkit-text-stroke-color');
+      const content = String(cs.content || '').replace(/^["']|["']$/g, '');
+      out.hint = { content, color: cs.color, opacity: cs.opacity, weight: cs.fontWeight, strokeW, strokeC, size: cs.fontSize, top: cs.top };
+      if (content.indexOf('MOVE') < 0 || content.indexOf('LANE') < 0) fail('hint text ' + cs.content);
+      if (!same(rgb(cs.color), CREAM)) fail('hint fill ' + cs.color);
+      if (Math.abs(parseFloat(cs.opacity) - 0.85) > 0.001) fail('hint opacity ' + cs.opacity);
+      if (String(cs.fontWeight) !== '700') fail('hint weight ' + cs.fontWeight);
+      if (strokeW !== '2px') fail('hint stroke width ' + strokeW);
+      if (!same(rgb(strokeC), INK)) fail('hint stroke ' + strokeC);
+      if (cs.fontSize !== '9px') fail('hint size ' + cs.fontSize);
+      if (cs.top !== '-14px') fail('hint top ' + cs.top);
+    }
+    if (!Game.paintPhaser) fail('paint missing');
+    else {
+      Game.frame = function(){};
+      Game.fit();
+      Game.selectClass('freehand');
+      BeatEmUp.begin();
+      Game.frame = function(){};
+      Game.phase = 'fight';
+      Game.fighting = 1;
+      Game.banner = '';
+      Game.bannerT = 0;
+      BeatEmUp.eventT = 0;
+      BeatEmUp.stageIntroT = 0;
+      BeatEmUp.cast = BeatEmUp.cast.filter(e => e.role === 'player');
+      const player = BeatEmUp.playerEntry();
+      player.f.tag = 'YOU';
+      player.f.ragdollActive = false;
+      const seen = [];
+      const proto = CanvasRenderingContext2D.prototype;
+      const origS = proto.strokeText, origF = proto.fillText;
+      proto.strokeText = function(text) {
+        if (text === 'YOU') seen.push({ op: 'stroke', stroke: this.strokeStyle, w: this.lineWidth, font: this.font, ox: this.shadowOffsetX, oy: this.shadowOffsetY, blur: this.shadowBlur });
+        return origS.apply(this, arguments);
+      };
+      proto.fillText = function(text) {
+        if (text === 'YOU') seen.push({ op: 'fill', fill: this.fillStyle, font: this.font, a: this.globalAlpha });
+        return origF.apply(this, arguments);
+      };
+      try { Game.paintPhaser(); }
+      finally { proto.strokeText = origS; proto.fillText = origF; }
+      const stroke = seen.filter(s => s.op === 'stroke');
+      const fill = seen.filter(s => s.op === 'fill');
+      out.you = { strokes: stroke.length, fills: fill.length, stroke: stroke[0] || null, fill: fill[0] || null };
+      if (stroke.length !== 1 || fill.length !== 1) fail('YOU draw count stroke ' + stroke.length + ' fill ' + fill.length);
+      const s0 = stroke[0], f0 = fill[0];
+      const weight700 = (font) => /^(?:700|bold)\b/.test(String(font || ''));
+      if (!s0 || !same(rgb(s0.stroke), INK)) fail('YOU stroke ' + (s0 && s0.stroke));
+      if (!s0 || s0.w !== 2) fail('YOU stroke width ' + (s0 && s0.w));
+      if (!s0 || !weight700(s0.font) || !/12px/.test(String(s0.font))) fail('YOU font ' + (s0 && s0.font));
+      if (Fighter.prototype.drawHeadTag.toString().indexOf('700 12px') < 0) fail('YOU weight is not 700');
+      if (!s0 || s0.ox !== 0 || s0.oy !== 0 || s0.blur !== 0) fail('YOU shadow ' + (s0 && [s0.ox, s0.oy, s0.blur].join(',')));
+      if (!f0 || !same(rgb(f0.fill), WHITE)) fail('YOU fill ' + (f0 && f0.fill));
+      if (!f0 || !weight700(f0.font)) fail('YOU fill weight ' + (f0 && f0.font));
+      if (!f0 || f0.a !== 1) fail('YOU alpha ' + (f0 && f0.a));
+    }
+    const other = [];
+    const probe = document.createElement('canvas').getContext('2d');
+    const probeS = probe.strokeText.bind(probe), probeF = probe.fillText.bind(probe);
+    probe.strokeText = function(text) { other.push({ op: 'stroke', text, stroke: this.strokeStyle, w: this.lineWidth, font: this.font }); return probeS.apply(probe, arguments); };
+    probe.fillText = function(text) { other.push({ op: 'fill', text, fill: this.fillStyle, font: this.font }); return probeF.apply(probe, arguments); };
+    const cpu = fighters[1];
+    const saved = { tag: cpu.tag, rag: cpu.ragdollActive, banner: Game.banner, phase: Game.phase };
+    cpu.tag = 'CPU'; cpu.ragdollActive = false; Game.banner = ''; Game.phase = 'fight';
+    cpu.drawHeadTag(probe);
+    cpu.tag = saved.tag; cpu.ragdollActive = saved.rag; Game.banner = saved.banner; Game.phase = saved.phase;
+    const cpuStroke = other.filter(e => e.op === 'stroke' && e.text === 'CPU');
+    const cpuFill = other.filter(e => e.op === 'fill' && e.text === 'CPU');
+    out.cpu = { strokes: cpuStroke.length, fill: cpuFill[0] || null };
+    if (cpuStroke.length) fail('CPU tag gained a stroke');
+    if (cpuFill.length !== 1 || String(cpuFill[0].font).indexOf('12px') < 0 || /700|bold/i.test(cpuFill[0].font)) fail('CPU font ' + (cpuFill[0] && cpuFill[0].font));
+    if (!cpuFill.length || !same(rgb(cpuFill[0].fill), WHITE)) fail('CPU fill ' + (cpuFill[0] && cpuFill[0].fill));
+  } catch (err) {
+    fail(String(err && err.stack || err));
+  }
+  out.pass = out.problems.length === 0;
+  return out;
+}'''
+
+PLAYER_DEFENSE_SIM = r'''() => {
+  // Player-received hits read PLAYER_DEFENSE. Enemy burst stays on enemyBurstKO / enemyBurstWindow.
+  const D = PLAYER_DEFENSE, STEP = Game.STEP, r = {};
+  const player = fighters[0], foe = fighters[1];
+  Game.mode = 'beatemup'; Game.phase = 'fight'; Game.fighting = 1; Game.stop = 0; Game.shake = 0;
+  Game.minX = 0; Game.maxX = 2000;
+  const stand = (f, x) => {
+    f.playerControlled = f === player; f.bossProfile = null; f.hp = 500; f.chip = 500;
+    f.x = x; f.y = 0; f.vx = 0; f.vy = 0; f.grounded = true; f.stun = 0; f.state = 'idle';
+    f.ragdollActive = false; f.ragdollKO = false; f.ragdollElapsed = 0; f.invincibleT = 0; f.wakeGuardT = 0;
+    f.dodgeT = 0; f.damageBurst = 0; f.damageBurstT = 0; f.atk = null; f.heldBy = null;
+  };
+  const light = (extra = {}) => ({ dmg: 1, kb: 160, stun: 10, chip: 0, special: false, chain: 0, knockdown: false, ...extra });
+  const down = f => !!(f.ragdollActive || f.state === 'knockdown');
+  const step = (f, n) => { for (let i = 0; i < n; i++) f.update(STEP, foe, 0); };
+  stand(player, 400); stand(foe, 340); foe.playerControlled = false;
+  r.constants = { ...D, attackers: { easy: ArcadeDiff.easy.attackers, normal: ArcadeDiff.normal.attackers, hard: ArcadeDiff.hard.attackers } };
+
+  // Light hits flinch: scaled stun and knockback, no knockdown, and the slide stays inside the lane.
+  const kind = player.takeHit(light(), foe);
+  r.flinch = { kind, state: player.state, stun: player.stun, vx: player.vx, down: down(player) };
+  Game.minX = 100; Game.maxX = 200; player.x = 199;
+  for (let i = 0; i < 8; i++) { player.update(STEP, foe, 0); }
+  r.flinch.x = player.x; r.flinch.clamped = player.x <= Game.maxX + 1e-6 && player.x >= Game.minX - 1e-6;
+  const expectStun = Math.round(10 * D.stunTaken), expectVx = 160 * D.kbTaken;
+  r.flinchOk = kind === 'hit' && player.state === 'hit' && !r.flinch.down && r.flinch.stun === expectStun
+    && Math.abs(r.flinch.vx - expectVx) < 1e-6 && r.flinch.clamped;
+
+  // Two hits under burstKO do not fall. The hit that crosses burstKO does. The window does not refresh.
+  stand(player, 400); stand(foe, 340); foe.playerControlled = false;
+  const half = (D.burstKO - 1) / 2;
+  player.takeHit(light({ dmg: half }), foe); player.stun = 0; player.state = 'idle'; player.vx = 0;
+  player.takeHit(light({ dmg: half }), foe);
+  r.under = { burst: player.damageBurst, down: down(player), timer: player.damageBurstT };
+  const timerAfterSecond = player.damageBurstT;
+  step(player, Math.round(0.4 / STEP));
+  const beforeThird = player.damageBurstT;
+  player.stun = 0; player.state = 'idle'; player.ragdollActive = false;
+  player.takeHit(light({ dmg: 2 }), foe);
+  r.cross = { burst: player.damageBurst, down: down(player), timerBefore: beforeThird, timerAfterSecond };
+  r.meterOk = !r.under.down && r.under.burst < D.burstKO && r.cross.down
+    && beforeThird < timerAfterSecond - 0.2 && beforeThird < D.burstWindow - 0.2;
+
+  // After the window expires, earlier damage is gone and a fresh under-threshold hit does not fall.
+  stand(player, 400); stand(foe, 340); foe.playerControlled = false;
+  player.takeHit(light({ dmg: D.burstKO - 1 }), foe);
+  step(player, Math.round((D.burstWindow + 0.05) / STEP));
+  r.expired = { burst: player.damageBurst, timer: player.damageBurstT };
+  player.stun = 0; player.state = 'idle'; player.ragdollActive = false; player.y = 0; player.grounded = true;
+  player.takeHit(light({ dmg: D.burstKO - 1 }), foe);
+  r.fresh = { down: down(player), burst: player.damageBurst };
+  r.windowOk = r.expired.burst === 0 && r.expired.timer === 0 && !r.fresh.down && r.fresh.burst === D.burstKO - 1;
+
+  // Marked knockdown drops the player on 1 damage. Chain 3 does not, unless the constant says so.
+  stand(player, 400); stand(foe, 340); foe.playerControlled = false;
+  player.takeHit(light({ dmg: 1, knockdown: true }), foe);
+  r.marked = down(player);
+  stand(player, 400);
+  player.takeHit(light({ dmg: 1, chain: 3 }), foe);
+  r.chain = { down: down(player), expect: !!D.chainKnockdown };
+  stand(foe, 340); foe.playerControlled = false; foe.hp = 500;
+  foe.takeHit(light({ dmg: 1, chain: 3 }), player);
+  r.enemyChain = down(foe);
+  r.markedOk = r.marked && r.chain.down === r.chain.expect && r.enemyChain;
+
+  // Boss kb/stun stay authored. A non-boss hit is scaled.
+  stand(player, 400); stand(foe, 340); foe.playerControlled = false;
+  foe.bossProfile = { name: 'boss' };
+  player.takeHit(light({ kb: 140, stun: 18 }), foe);
+  r.boss = { stun: player.stun, vx: player.vx, down: down(player) };
+  stand(player, 400); foe.bossProfile = null; foe.playerControlled = false;
+  player.takeHit(light({ kb: 140, stun: 18 }), foe);
+  r.scaled = { stun: player.stun, vx: player.vx };
+  r.bossOk = r.boss.stun === 18 && Math.abs(r.boss.vx - 140) < 1e-6 && !r.boss.down
+    && r.scaled.stun === Math.round(18 * D.stunTaken) && Math.abs(r.scaled.vx - 140 * D.kbTaken) < 1e-6;
+
+  // Hits during wake / invincibleT do not land.
+  stand(player, 400); stand(foe, 340); foe.playerControlled = false;
+  player.invincibleT = 0.2; const hp = player.hp;
+  r.iframe = player.takeHit(light({ dmg: 12 }), foe);
+  r.iframeOk = r.iframe === 'invulnerable' && player.hp === hp && !down(player) && player.damageBurst === 0;
+
+  // Enemies still fall at enemyBurstKO and still refresh the window on each hit.
+  stand(foe, 340); foe.playerControlled = false; foe.hp = 500;
+  foe.takeHit(light({ dmg: D.enemyBurstKO - 5, kb: 0, stun: 0 }), player);
+  step(foe, Math.round(0.5 / STEP));
+  foe.stun = 0; foe.state = 'idle'; foe.ragdollActive = false;
+  foe.takeHit(light({ dmg: 1, kb: 0, stun: 0 }), player);
+  r.enemyBurst = { timer: foe.damageBurstT, down: down(foe), burst: foe.damageBurst };
+  foe.stun = 0; foe.state = 'idle'; foe.ragdollActive = false;
+  foe.takeHit(light({ dmg: 10, kb: 0, stun: 0 }), player);
+  r.enemyFell = down(foe);
+  r.enemyOk = Math.abs(r.enemyBurst.timer - D.enemyBurstWindow) < 1e-6 && !r.enemyBurst.down && r.enemyFell;
+
+  // Wake-up: invuln, no new enemy attack during wakeNoAttack, blink only in the last wakeBlink.
+  stand(player, 400); player.hp = 200; player.ragdollActive = true; player.ragdollKO = false;
+  player.ragdollElapsed = 0; player.ragdollFrom = Pose.idle(player.classProfile); player.ragdollDirection = 1;
+  player.updateRagdoll(PACE.getUp);
+  r.wake = { invuln: player.invincibleT, guard: player.wakeGuardT, up: !player.ragdollActive && player.state === 'idle' };
+  const blinkAt = t => t > 0 && t <= D.wakeBlink && Math.floor(t * 24) % 2 === 0;
+  let sawOn = false, sawOff = false;
+  for (let i = 1; i <= 24; i++) { const t = D.wakeBlink * i / 24; if (blinkAt(t)) sawOn = true; else sawOff = true; }
+  r.blinkOn = sawOn && sawOff; r.blinkOff = blinkAt(D.wakeBlink + STEP);
+  Game.arcadeLevel = 'normal'; Game.mode = 'beatemup'; Game.phase = 'fight'; Game.fighting = 1;
+  BeatEmUp.attackGapT = 0; BeatEmUp.attackGapOwner = null;
+  BeatEmUp.baseS = 1.5; BeatEmUp.worldMax = 4000; BeatEmUp.cameraX = 0; BeatEmUp.stage = 1; BeatEmUp.stageOver = 0;
+  const pEntry = { f: player, depth: .5, role: 'player', kind: 'player', scaleMul: 1, ai: null };
+  player.depth = .5;
+  const crowd = ['brawler', 'brawler', 'brawler', 'brawler'].map((k, i) => {
+    const e = BeatEmUp.makeEnemy(k, 400 + (i % 2 ? 1 : -1) * (36 + 8 * i), .5); e.ai.cool = 0; e.f.face = i % 2 ? -1 : 1; return e;
+  });
+  BeatEmUp.cast = [pEntry, ...crowd];
+  let tellsDuring = 0;
+  const guardFrames = Math.round(D.wakeNoAttack / STEP);
+  for (let i = 0; i < guardFrames; i++) {
+    BeatEmUp.updateGroupAI(STEP, pEntry);
+    player.wakeGuardT = Math.max(0, D.wakeNoAttack - (i + 1) * STEP);
+    tellsDuring += crowd.filter(e => e.ai.tellT > 0 || e.f.atk).length ? 1 : 0;
+    crowd.forEach(e => { e.ai.cool = 0; });
+  }
+  let tellsAfter = 0;
+  for (let i = 0; i < 90 && !tellsAfter; i++) {
+    player.wakeGuardT = 0;
+    BeatEmUp.updateGroupAI(STEP, pEntry);
+    tellsAfter = crowd.filter(e => e.ai.tellT > 0).length;
+    crowd.forEach(e => { if (e.ai.tellT <= 0) e.ai.cool = 0; });
+  }
+  r.wakeOk = r.wake.up && r.wake.invuln === D.wakeInvuln && r.wake.guard === D.wakeNoAttack
+    && r.blinkOn && !r.blinkOff && tellsDuring === 0 && tellsAfter > 0;
+
+  // Four brawlers: slot count equals the normal cap, simultaneous swings never exceed it, starts are staggered.
+  BeatEmUp.attackGapT = 0; BeatEmUp.attackGapOwner = null; player.wakeGuardT = 0;
+  const mob = ['brawler', 'brawler', 'brawler', 'brawler'].map((k, i) => {
+    const e = BeatEmUp.makeEnemy(k, 400 + (i % 2 ? 1 : -1) * (36 + 6 * i), .5); e.ai.cool = 0; return e;
+  });
+  BeatEmUp.cast = [pEntry, ...mob];
+  let maxAct = 0, maxSlots = 0, lastOpen = -1; const gaps = [];
+  const cap = ArcadeDiff.normal.attackers;
+  for (let i = 0; i < 240; i++) {
+    const gapBefore = BeatEmUp.attackGapT;
+    BeatEmUp.updateGroupAI(STEP, pEntry);
+    maxSlots = Math.max(maxSlots, BeatEmUp.attackersNow ? BeatEmUp.attackersNow.size : 0);
+    const acting = mob.filter(e => e.f.hp > 0 && (e.ai.tellT > 0 || e.f.atk));
+    maxAct = Math.max(maxAct, acting.length);
+    // A refreshed gap means a different enemy opened an attack. Re-tells by the owner do not refresh it.
+    if (BeatEmUp.attackGapT > gapBefore + 1e-6) {
+      if (lastOpen >= 0) gaps.push(i - lastOpen);
+      lastOpen = i;
+    }
+    mob.forEach(e => { if (e.ai.tellT <= 0) e.ai.cool = 0; });
+  }
+  const minGap = D.attackGap / STEP - 1;
+  r.crowd = { maxAct, maxSlots, cap, gaps: gaps.slice(0, 6), gapCount: gaps.length };
+  r.crowdOk = maxSlots === cap && maxAct <= cap && maxAct >= 1 && gaps.length >= 1 && gaps.every(g => g >= minGap);
+
+  // Scripted Stage 1 wave 2, player idle, 30s. Numbers are reported; the cap still holds.
+  let seed = 0xC0FFEE42 >>> 0;
+  Math.random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  Game.arcadeLevel = 'normal'; Game.timer = 9999; BeatEmUp.stageOver = 0; BeatEmUp.downPending = 0;
+  BeatEmUp.attackGapT = 0; BeatEmUp.attackGapOwner = null;
+  player.setClass('freehand'); player.playerControlled = true; player.reset(Game.W * 0.35, 1); player.hp = 10000; player.chip = 10000;
+  pEntry.f = player; pEntry.depth = 0.55; player.depth = 0.55;
+  BeatEmUp.cast = [pEntry]; BeatEmUp.startWave(2, true, false);
+  for (let k = 0; k < 80 && BeatEmUp.waveSpawnQueue.length; k++) BeatEmUp.updateWaveSpawns(10);
+  Game.phase = 'fight'; Game.fighting = 1; Game.timer = 9999; player.hp = 10000;
+  Input.acts.forEach(a => { Input.pad[0][a] = 0; Input.was[0][a] = 0; });
+  const roster = BeatEmUp.cast.filter(e => e.role === 'enemy').map(e => e.kind);
+  let kd = 0, dmg = 0, hits = 0, waveAct = 0;
+  for (let i = 0; i < 30 * 60; i++) {
+    Input.acts.forEach(a => { Input.pad[0][a] = 0; });
+    const hp0 = player.hp;
+    const was = !!(player.ragdollActive || player.state === 'knockdown' || player.state === 'ko');
+    BeatEmUp.update(STEP);
+    if (player.hp < hp0) { dmg += hp0 - player.hp; hits++; }
+    const now = !!(player.ragdollActive || player.state === 'knockdown' || player.state === 'ko');
+    if (now && !was) kd++;
+    if (player.hp < 5000) player.hp = 10000;
+    const act = BeatEmUp.cast.filter(e => e.role === 'enemy' && e.f.hp > 0 && (e.ai.tellT > 0 || e.f.atk)).length;
+    if (act > waveAct) waveAct = act;
+  }
+  r.wave = { roster, knockdowns: kd, damage: +dmg.toFixed(3), hits, maxAct: waveAct };
+  r.waveOk = roster.length >= 4 && waveAct <= ArcadeDiff.normal.attackers && hits > 0 && kd < hits;
+
+  r.pass = !!(r.flinchOk && r.meterOk && r.windowOk && r.markedOk && r.bossOk && r.iframeOk && r.enemyOk && r.wakeOk && r.crowdOk && r.waveOk);
+  return r;
+}'''
+
+DAMAGE_POPUPS = '''() => {
+  // Whole-number "-N" text, and a per-target stack: a second popup inside 0.25s is offset, one after 0.3s is not.
+  const grab = () => {
+    const e = Fx.list[Fx.list.length - 1];
+    return { text: e.text, x: e.x, y: e.y };
+  };
+  let x = 0, y = 0, anchor = false;
+  for (let yy = 100; yy < Game.H - 40 && !anchor; yy += 10) {
+    for (let xx = 60; xx < Game.W - 60 && !anchor; xx += 20) {
+      if (Fx.allowed(xx, yy)) { x = xx; y = yy; anchor = true; }
+    }
+  }
+  Fx.clear();
+  const roundTarget = {};
+  const shown = [1.7, 0.3, 74].map(dmg => {
+    Fx.damage(x, y, dmg, false, false, roundTarget);
+    return grab().text;
+  });
+  Fx.clear();
+  const t1 = {}, t2 = {};
+  Fx.damage(x, y, 5, false, false, t1);
+  const first = grab();
+  Fx.update(0.2);
+  Fx.damage(x, y, 6, false, false, t1);
+  const second = grab();
+  Fx.damage(x, y, 4, false, false, t2);
+  const other = grab();
+  Fx.update(0.3);
+  Fx.damage(x, y, 9, false, false, t1);
+  const reset = grab();
+  Fx.clear();
+  const stacked = first.x !== second.x || first.y !== second.y;
+  const pass = !!(anchor
+    && shown[0] === '-2' && shown[1] === '-1' && shown[2] === '-74'
+    && first.x === x && first.y === y
+    && second.x === x + 8 && second.y === y - 14
+    && stacked
+    && other.x === x && other.y === y && other.text === '-4'
+    && reset.x === x && reset.y === y && reset.text === '-9');
+  return { shown, first, second, other, reset, anchor: { x, y, ok: anchor }, stacked, pass };
+}'''
+
 def free_port():
     s = socket.socket(); s.bind(('127.0.0.1', 0)); p = s.getsockname()[1]; s.close(); return p
 
@@ -3116,6 +3667,21 @@ def main():
                 if not heavy_sprites.get('pass'):
                     failures.append('Heavy sprites failed: expected heavy-* frames (no vector plate) at scale 1.12 with feet on the shared floor line, and slam frames following timing [10,10,10,4,14,12,10,8,4] across the existing wind-up, swing, and recovery: '
                                     + json.dumps({k: v for k, v in heavy_sprites.items() if k != 'pass'}))
+                death_fall = load_page.evaluate(DEATH_FALL)
+                print('death fall', json.dumps({k: v for k, v in death_fall.items() if k != 'pass'}))
+                if not death_fall.get('pass'):
+                    failures.append('Death fall failed: every posed fighter (karate, staff, blade, brawler, rusher, grappler, heavy, block-captain, dockmaster) must map knockdown and KO to its fall clip, play that clip once from ragdollElapsed while animT stays frozen, hold the last frame, and ignore idle/walk: '
+                                    + json.dumps({k: v for k, v in death_fall.items() if k != 'pass'}))
+                walk_cycle = load_page.evaluate(WALK_CYCLE)
+                print('walk cycle', json.dumps({k: v for k, v in walk_cycle.items() if k != 'pass'}))
+                if not walk_cycle.get('pass'):
+                    failures.append('Walk cycle failed: every posed walk clip must paint at least 2 distinct frames in order and loop (repeat -1) instead of restarting or clamping: '
+                                    + json.dumps({k: v for k, v in walk_cycle.items() if k != 'pass'}))
+                hud_labels = load_page.evaluate(HUD_LABELS)
+                print('hud labels', json.dumps({k: v for k, v in hud_labels.items() if k != 'pass'}))
+                if not hud_labels.get('pass'):
+                    failures.append('HUD label contrast failed: the YOU tag must keep a white fill, a 2px #1A1210 stroke, shadow offset 0,0 blur 0, and font weight 700 at 12px; the MOVE/LANE hint must use fill #FFF6E4, a 2px #1A1210 stroke, font weight 700, and 85% opacity. Other head tags stay plain: '
+                                    + json.dumps({k: v for k, v in hud_labels.items() if k != 'pass'}))
             load_page.close()
             page = browser.new_page(viewport={'width': 844, 'height': 390})
             def note_response(response):
@@ -3181,11 +3747,15 @@ def main():
             stage1 = page.evaluate(STAGE1)
             print('stage 1', json.dumps({k: v for k, v in stage1.items() if k != 'pass'}))
             if not stage1['pass']:
-                failures.append('Stage 1 failed: expected waves brawler,brawler / brawler,rusher,brawler / brawler,rusher,brawler,rusher with no kunai/bruiser text and the Block Captain unchanged, Stage 1 spawns read from its wave "spawns" (and actually spawned there), stages 3-10 reproducing the old built-in layouts for all 72 slots, wave -> stage[n] -> stage default -> built-in per-field fallback with 0-1 clamping, Brawler/Rusher stats and moves unchanged, and at most 2 simultaneous attackers')
+                failures.append('Stage 1 failed: expected waves brawler,brawler / brawler,rusher,brawler / brawler,rusher,brawler,rusher with no kunai/bruiser text and the Block Captain unchanged, Stage 1 spawns read from its wave "spawns" (and actually spawned there), stages 3-10 reproducing the old built-in layouts for all 72 slots, wave -> stage[n] -> stage default -> built-in per-field fallback with 0-1 clamping, Brawler/Rusher stats and moves unchanged, and walk-in slots matching ArcadeDiff with simultaneous attacks never above that cap')
             stage2 = page.evaluate(STAGE2)
             print('stage 2', json.dumps({k: v for k, v in stage2.items() if k != 'pass'}))
             if not stage2['pass']:
-                failures.append('Stage 2 failed: expected waves grappler,brawler / grappler,brawler,brawler / grappler,grappler,brawler,brawler with Grappler/Brawler text and the Dockmaster unchanged, other stages byte-identical, authored spawns read and actually spawned, at most one Grappler among the active attackers (an active Grappler keeps its slot, others yield to the next enemy; exact old slice otherwise), the two-attacker cap, Brawlers eligible right after a release (no grace window), no-regrab refusing a second grab, and Grappler/Brawler stats and moves unchanged')
+                failures.append('Stage 2 failed: expected waves grappler,brawler / grappler,brawler,brawler / grappler,grappler,brawler,brawler with Grappler/Brawler text and the Dockmaster unchanged, other stages byte-identical, authored spawns read and actually spawned, at most one Grappler among the active attackers (an active Grappler keeps its slot, others yield to the next enemy; exact old slice otherwise), the ArcadeDiff attacker cap, Brawlers eligible right after a release (no grace window), no-regrab refusing a second grab, and Grappler/Brawler stats and moves unchanged')
+            defense = page.evaluate(PLAYER_DEFENSE_SIM)
+            print('player defense', json.dumps({k: v for k, v in defense.items() if k != 'pass'}))
+            if not defense['pass']:
+                failures.append('Player defense failed: expected light hits to flinch (stunTaken/kbTaken, no knockdown, x clamped), burstKO inside burstWindow to knock down without refreshing the window, marked knockdown to drop the player, chain 3 to follow chainKnockdown, bosses to keep authored kb/stun, invincibleT hits to miss, enemies to keep enemyBurstKO with a refreshing window, wakeInvuln plus wakeNoAttack with a wakeBlink at the end, and a 4-enemy crowd to stay within ArcadeDiff.normal.attackers with starts at least attackGap apart')
             boss_b2b = page.evaluate(BOSS_B2B)
             print('boss b2b', json.dumps({k: v for k, v in boss_b2b.items() if k not in ('pass', 'bcStay', 'bcGap', 'bcSide', 'bcLane', 'bcEdge')}))
             if not boss_b2b['pass']:
@@ -3234,6 +3804,10 @@ def main():
             print('special gain sequence', json.dumps(special_gain.get('sequence')))
             if not special_gain['pass']:
                 failures.append('Special gain failed: expected a fixed punch/punch/kick/taken-punch sequence to fill the meter at exactly half the pre-multiplier award (dmg*2.5 dealt, dmg*1.5 taken, flat 12 on a special or Blade Wave, class meter and archetype specialGain unchanged), cap 100, a full meter still spent on special, and practice left at the full rate')
+            popups = page.evaluate(DAMAGE_POPUPS)
+            print('damage popups', json.dumps({k: v for k, v in popups.items() if k != 'pass'}))
+            if not popups['pass']:
+                failures.append('Damage popups failed: expected 1.7 to show 2, 0.3 to show 1, and 74 to show 74, a second popup within 0.25s offset by +8,-14, a different target left at the anchor, and a popup 0.3s later back at the anchor')
             page.close()
             for (w, h) in [(667, 375), (844, 390)]:
                 pg = browser.new_page(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=2)

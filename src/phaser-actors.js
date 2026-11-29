@@ -1,7 +1,7 @@
 import { Game, fighters } from './game.js';
 import { BeatEmUp } from './beatemup.js';
 import { BladeSuper } from './blade.js';
-import { BossSignatures, PACE, paceEnemy } from './config.js';
+import { BossSignatures, PACE, PLAYER_DEFENSE, paceEnemy } from './config.js';
 
 // Karate has no combo sheet. Both Attack punches play `punch` (one jab).
 const CLIPS = { idle: 6, walk: 8, punch: 6, kick: 12, fall: 8, roll: 8, special: 24 };
@@ -124,8 +124,21 @@ let hudCanvas = null;
 let worldImage = null;
 let hudImage = null;
 
+/** Last wakeBlink seconds of wake-up invulnerability. Phaser had no blink for invincibleT. */
+function wakeBlinkOn(fighter) {
+  return !!(fighter.playerControlled && fighter.invincibleT > 0 && fighter.invincibleT <= PLAYER_DEFENSE.wakeBlink
+    && Math.floor(fighter.invincibleT * 24) % 2 === 0);
+}
+
 function key(name, index) {
   return 'karate-' + name + '-' + index;
+}
+
+// Standing hitstun stays on the on-feet recoil (the first two fall frames). Ragdoll and KO play the full fall.
+function fallIndex(fighter, elapsed, count) {
+  const index = Math.floor(Math.max(0, elapsed) * 12);
+  if (fighter.state === 'hit' && !fighter.ragdollActive && fighter.hp > 0) return Math.min(1, index);
+  return Math.min(count - 1, index);
 }
 
 function clipOf(fighter) {
@@ -136,6 +149,22 @@ function clipOf(fighter) {
   if (fighter.state === 'punch') return 'punch';
   if (fighter.state === 'walk') return 'walk';
   return 'idle';
+}
+
+// Fall clips are authored at 12 fps (clips.json). A knockdown or KO is stepped with
+// updateRagdoll, and the beat 'em up death path calls that instead of Fighter.update,
+// so animT stays frozen. Fall frame 0 is still on its feet; reading animT left every
+// corpse drawn in that stand. ragdollElapsed starts at 0 in startRagdoll and keeps
+// moving, so the clip plays once and holds its last frame. There is no Phaser
+// anims.play. A texture that is actually missing still falls through to the vector
+// plate, which tilts by ragdollAngle.
+function downedFall(fighter) {
+  return !!(fighter.ragdollActive || fighter.state === 'ko' || fighter.state === 'knockdown');
+}
+
+function fallHoldIndex(fighter, count) {
+  const index = Math.floor((fighter.ragdollElapsed || 0) * 12);
+  return Math.max(0, Math.min(count - 1, index));
 }
 
 function frameOf(fighter, name) {
@@ -194,12 +223,13 @@ function frameOf(fighter, name) {
     return Math.max(0, Math.min(count - 1, index));
   }
   if (name === 'fall') {
+    if (downedFall(fighter)) return fallHoldIndex(fighter, count);
     const now = fighter.animT || 0;
     if (fighter._clipName !== name) {
       fighter._clipName = name;
       fighter._clipStart = now;
     }
-    return Math.max(0, Math.min(count - 1, Math.floor((now - fighter._clipStart) * 12)));
+    return fallIndex(fighter, (now - fighter._clipStart), count);
   }
   const now = fighter.animT || 0;
   if (fighter._clipName !== name) {
@@ -250,7 +280,8 @@ function staffFrame(fighter, name) {
     fighter._staffClipStart = fighter.animT || 0;
   }
   if (name === 'fall') {
-    return Math.max(0, Math.min(STAFF_FALL_COUNT - 1, Math.floor(((fighter.animT || 0) - fighter._staffClipStart) * 12)));
+    if (downedFall(fighter)) return fallHoldIndex(fighter, STAFF_FALL_COUNT);
+    return fallIndex(fighter, (fighter.animT || 0) - fighter._staffClipStart, STAFF_FALL_COUNT);
   }
   if (name === 'punch') return chainSlice(fighter, (fighter.atk?.chain || 0) <= 0 ? 0 : 3, 3);
   if (name === 'kick') {
@@ -333,7 +364,8 @@ function bladeFrame(fighter, name) {
   }
   const count = BLADE[name].count;
   if (name === 'fall') {
-    return Math.max(0, Math.min(count - 1, Math.floor(((fighter.animT || 0) - fighter._bladeClipStart) * 12)));
+    if (downedFall(fighter)) return fallHoldIndex(fighter, count);
+    return fallIndex(fighter, (fighter.animT || 0) - fighter._bladeClipStart, count);
   }
   // Quick Draw is frames 0–2; the second Attack press uses frames 3–5 of the same clip.
   if (name === 'punch') return chainSlice(fighter, (fighter.atk?.chain || 0) <= 0 ? 0 : 3, 3);
@@ -761,6 +793,7 @@ function enemyFrame(fighter, name, count, kind) {
     fighter._posedClipStart = fighter.animT || 0;
   }
   if (name === 'flinch') return Math.floor((fighter.animT || 0) * 12) % 2;
+  if (name === 'fall' && downedFall(fighter)) return fallHoldIndex(fighter, count);
   if (name === 'fall' || name === 'hit') {
     return Math.max(0, Math.min(count - 1, Math.floor(((fighter.animT || 0) - fighter._posedClipStart) * 12)));
   }
@@ -1175,7 +1208,7 @@ function paint(scene) {
       view.body.setScale(titleBodyScale(null, fighter, screen));
       if (fighter.flash > 0) view.body.setTintFill(0xffffff);
       else view.body.clearTint();
-      const blink = fighter.playerControlled && fighter.dodgeT > 0 && Math.floor(fighter.dodgeT * 14) % 2 === 0;
+      const blink = wakeBlinkOn(fighter) || (fighter.playerControlled && fighter.dodgeT > 0 && Math.floor(fighter.dodgeT * 14) % 2 === 0);
       view.body.setAlpha(blink ? 0.35 : 1);
       place(view.body, fighter, screen, camera, (box.w / 2 + foot) / box.w, true, box);
       if (view.plate) view.plate.setVisible(false);
@@ -1193,7 +1226,7 @@ function paint(scene) {
       view.body.setScale(titleBodyScale(null, fighter, screen));
       if (fighter.flash > 0) view.body.setTintFill(0xffffff);
       else view.body.clearTint();
-      const blink = staffName === 'roll' && fighter.playerControlled && fighter.dodgeT > 0 && Math.floor(fighter.dodgeT * 14) % 2 === 0;
+      const blink = wakeBlinkOn(fighter) || (staffName === 'roll' && fighter.playerControlled && fighter.dodgeT > 0 && Math.floor(fighter.dodgeT * 14) % 2 === 0);
       view.body.setAlpha(blink ? 0.35 : 1);
       place(view.body, fighter, screen, camera, (box.w / 2 + foot) / box.w, true, box);
       if (view.plate) view.plate.setVisible(false);
@@ -1211,7 +1244,7 @@ function paint(scene) {
       view.body.setScale(titleBodyScale(null, fighter, screen));
       if (fighter.flash > 0) view.body.setTintFill(0xffffff);
       else view.body.clearTint();
-      const blink = bladeName === 'roll' && fighter.playerControlled && fighter.dodgeT > 0 && Math.floor(fighter.dodgeT * 14) % 2 === 0;
+      const blink = wakeBlinkOn(fighter) || (bladeName === 'roll' && fighter.playerControlled && fighter.dodgeT > 0 && Math.floor(fighter.dodgeT * 14) % 2 === 0);
       view.body.setAlpha(blink ? 0.35 : 1);
       place(view.body, fighter, screen, camera, (box.w / 2 + foot) / box.w, true, box);
       if (view.plate) view.plate.setVisible(false);
