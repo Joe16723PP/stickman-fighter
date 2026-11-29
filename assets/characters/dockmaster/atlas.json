@@ -1,0 +1,735 @@
+{
+  "frames": {
+    "dockmaster-chain-lash-0": {
+      "frame": {
+        "x": 599,
+        "y": 690,
+        "w": 127,
+        "h": 179
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 38,
+        "y": 26,
+        "w": 127,
+        "h": 179
+      },
+      "sourceSize": {
+        "w": 238,
+        "h": 220
+      }
+    },
+    "dockmaster-chain-lash-1": {
+      "frame": {
+        "x": 2,
+        "y": 182,
+        "w": 174,
+        "h": 180
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 25,
+        "w": 174,
+        "h": 180
+      },
+      "sourceSize": {
+        "w": 238,
+        "h": 220
+      }
+    },
+    "dockmaster-chain-lash-2": {
+      "frame": {
+        "x": 185,
+        "y": 2,
+        "w": 177,
+        "h": 179
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 45,
+        "y": 26,
+        "w": 177,
+        "h": 179
+      },
+      "sourceSize": {
+        "w": 238,
+        "h": 220
+      }
+    },
+    "dockmaster-chain-lash-3": {
+      "frame": {
+        "x": 704,
+        "y": 2,
+        "w": 161,
+        "h": 177
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 46,
+        "y": 28,
+        "w": 161,
+        "h": 177
+      },
+      "sourceSize": {
+        "w": 238,
+        "h": 220
+      }
+    },
+    "dockmaster-chain-lash-4": {
+      "frame": {
+        "x": 2,
+        "y": 2,
+        "w": 181,
+        "h": 178
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 28,
+        "y": 27,
+        "w": 181,
+        "h": 178
+      },
+      "sourceSize": {
+        "w": 238,
+        "h": 220
+      }
+    },
+    "dockmaster-chain-lash-5": {
+      "frame": {
+        "x": 625,
+        "y": 500,
+        "w": 126,
+        "h": 188
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 36,
+        "y": 17,
+        "w": 126,
+        "h": 188
+      },
+      "sourceSize": {
+        "w": 238,
+        "h": 220
+      }
+    },
+    "dockmaster-fall-0": {
+      "frame": {
+        "x": 361,
+        "y": 183,
+        "w": 163,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 24,
+        "y": 17,
+        "w": 163,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 208,
+        "h": 200
+      }
+    },
+    "dockmaster-fall-1": {
+      "frame": {
+        "x": 404,
+        "y": 878,
+        "w": 157,
+        "h": 137
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 34,
+        "y": 48,
+        "w": 157,
+        "h": 137
+      },
+      "sourceSize": {
+        "w": 208,
+        "h": 200
+      }
+    },
+    "dockmaster-fall-2": {
+      "frame": {
+        "x": 287,
+        "y": 1017,
+        "w": 159,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 30,
+        "y": 69,
+        "w": 159,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 208,
+        "h": 200
+      }
+    },
+    "dockmaster-fall-3": {
+      "frame": {
+        "x": 120,
+        "y": 1016,
+        "w": 165,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 21,
+        "y": 65,
+        "w": 165,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 208,
+        "h": 200
+      }
+    },
+    "dockmaster-fall-4": {
+      "frame": {
+        "x": 623,
+        "y": 1066,
+        "w": 164,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 20,
+        "y": 122,
+        "w": 164,
+        "h": 63
+      },
+      "sourceSize": {
+        "w": 208,
+        "h": 200
+      }
+    },
+    "dockmaster-fall-5": {
+      "frame": {
+        "x": 448,
+        "y": 1060,
+        "w": 173,
+        "h": 73
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 112,
+        "w": 173,
+        "h": 73
+      },
+      "sourceSize": {
+        "w": 208,
+        "h": 200
+      }
+    },
+    "dockmaster-idle-0": {
+      "frame": {
+        "x": 176,
+        "y": 492,
+        "w": 130,
+        "h": 189
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 18,
+        "w": 130,
+        "h": 189
+      },
+      "sourceSize": {
+        "w": 164,
+        "h": 222
+      }
+    },
+    "dockmaster-idle-1": {
+      "frame": {
+        "x": 2,
+        "y": 517,
+        "w": 128,
+        "h": 189
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 17,
+        "y": 18,
+        "w": 128,
+        "h": 189
+      },
+      "sourceSize": {
+        "w": 164,
+        "h": 222
+      }
+    },
+    "dockmaster-idle-2": {
+      "frame": {
+        "x": 495,
+        "y": 498,
+        "w": 128,
+        "h": 188
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 19,
+        "w": 128,
+        "h": 188
+      },
+      "sourceSize": {
+        "w": 164,
+        "h": 222
+      }
+    },
+    "dockmaster-idle-3": {
+      "frame": {
+        "x": 2,
+        "y": 708,
+        "w": 127,
+        "h": 187
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 20,
+        "w": 127,
+        "h": 187
+      },
+      "sourceSize": {
+        "w": 164,
+        "h": 222
+      }
+    },
+    "dockmaster-idle-4": {
+      "frame": {
+        "x": 753,
+        "y": 500,
+        "w": 126,
+        "h": 187
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 20,
+        "w": 126,
+        "h": 187
+      },
+      "sourceSize": {
+        "w": 164,
+        "h": 222
+      }
+    },
+    "dockmaster-idle-5": {
+      "frame": {
+        "x": 471,
+        "y": 688,
+        "w": 126,
+        "h": 188
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 19,
+        "w": 126,
+        "h": 188
+      },
+      "sourceSize": {
+        "w": 164,
+        "h": 222
+      }
+    },
+    "dockmaster-low-swing-0": {
+      "frame": {
+        "x": 132,
+        "y": 683,
+        "w": 149,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 32,
+        "y": 27,
+        "w": 149,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 202
+      }
+    },
+    "dockmaster-low-swing-1": {
+      "frame": {
+        "x": 703,
+        "y": 181,
+        "w": 172,
+        "h": 164
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 23,
+        "w": 172,
+        "h": 164
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 202
+      }
+    },
+    "dockmaster-low-swing-2": {
+      "frame": {
+        "x": 532,
+        "y": 2,
+        "w": 170,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 28,
+        "y": 19,
+        "w": 170,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 202
+      }
+    },
+    "dockmaster-low-swing-3": {
+      "frame": {
+        "x": 709,
+        "y": 347,
+        "w": 168,
+        "h": 151
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 36,
+        "w": 168,
+        "h": 151
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 202
+      }
+    },
+    "dockmaster-low-swing-4": {
+      "frame": {
+        "x": 532,
+        "y": 172,
+        "w": 169,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 31,
+        "y": 19,
+        "w": 169,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 202
+      }
+    },
+    "dockmaster-low-swing-5": {
+      "frame": {
+        "x": 131,
+        "y": 845,
+        "w": 131,
+        "h": 169
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 40,
+        "y": 18,
+        "w": 131,
+        "h": 169
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 202
+      }
+    },
+    "dockmaster-special-0": {
+      "frame": {
+        "x": 364,
+        "y": 2,
+        "w": 166,
+        "h": 179
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 24,
+        "y": 18,
+        "w": 166,
+        "h": 179
+      },
+      "sourceSize": {
+        "w": 254,
+        "h": 212
+      }
+    },
+    "dockmaster-special-1": {
+      "frame": {
+        "x": 178,
+        "y": 183,
+        "w": 181,
+        "h": 153
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 44,
+        "w": 181,
+        "h": 153
+      },
+      "sourceSize": {
+        "w": 254,
+        "h": 212
+      }
+    },
+    "dockmaster-special-2": {
+      "frame": {
+        "x": 178,
+        "y": 338,
+        "w": 179,
+        "h": 152
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 59,
+        "y": 45,
+        "w": 179,
+        "h": 152
+      },
+      "sourceSize": {
+        "w": 254,
+        "h": 212
+      }
+    },
+    "dockmaster-special-3": {
+      "frame": {
+        "x": 308,
+        "y": 543,
+        "w": 161,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 26,
+        "y": 48,
+        "w": 161,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 254,
+        "h": 212
+      }
+    },
+    "dockmaster-special-4": {
+      "frame": {
+        "x": 526,
+        "y": 347,
+        "w": 181,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 48,
+        "w": 181,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 254,
+        "h": 212
+      }
+    },
+    "dockmaster-special-5": {
+      "frame": {
+        "x": 2,
+        "y": 364,
+        "w": 172,
+        "h": 151
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 49,
+        "y": 46,
+        "w": 172,
+        "h": 151
+      },
+      "sourceSize": {
+        "w": 254,
+        "h": 212
+      }
+    },
+    "dockmaster-walk-0": {
+      "frame": {
+        "x": 722,
+        "y": 879,
+        "w": 117,
+        "h": 185
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 24,
+        "y": 22,
+        "w": 117,
+        "h": 185
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 222
+      }
+    },
+    "dockmaster-walk-1": {
+      "frame": {
+        "x": 283,
+        "y": 694,
+        "w": 119,
+        "h": 189
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 23,
+        "y": 18,
+        "w": 119,
+        "h": 189
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 222
+      }
+    },
+    "dockmaster-walk-2": {
+      "frame": {
+        "x": 2,
+        "y": 897,
+        "w": 116,
+        "h": 190
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 25,
+        "y": 17,
+        "w": 116,
+        "h": 190
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 222
+      }
+    },
+    "dockmaster-walk-3": {
+      "frame": {
+        "x": 599,
+        "y": 871,
+        "w": 121,
+        "h": 187
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 22,
+        "y": 20,
+        "w": 121,
+        "h": 187
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 222
+      }
+    },
+    "dockmaster-walk-4": {
+      "frame": {
+        "x": 753,
+        "y": 689,
+        "w": 123,
+        "h": 188
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 22,
+        "y": 19,
+        "w": 123,
+        "h": 188
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 222
+      }
+    },
+    "dockmaster-walk-5": {
+      "frame": {
+        "x": 359,
+        "y": 353,
+        "w": 134,
+        "h": 188
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 19,
+        "w": 134,
+        "h": 188
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 222
+      }
+    }
+  },
+  "meta": {
+    "app": "stickman-fighter-atlas-packer",
+    "version": "1.0",
+    "image": "atlas.webp",
+    "format": "RGBA8888",
+    "size": {
+      "w": 881,
+      "h": 1138
+    },
+    "scale": "1"
+  }
+}

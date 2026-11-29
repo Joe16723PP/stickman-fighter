@@ -1,0 +1,1455 @@
+{
+  "frames": {
+    "karate-fall-0": {
+      "frame": {
+        "x": 606,
+        "y": 723,
+        "w": 129,
+        "h": 189
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 53,
+        "y": 16,
+        "w": 129,
+        "h": 189
+      },
+      "sourceSize": {
+        "w": 226,
+        "h": 220
+      }
+    },
+    "karate-fall-1": {
+      "frame": {
+        "x": 138,
+        "y": 766,
+        "w": 137,
+        "h": 180
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 44,
+        "y": 25,
+        "w": 137,
+        "h": 180
+      },
+      "sourceSize": {
+        "w": 226,
+        "h": 220
+      }
+    },
+    "karate-fall-2": {
+      "frame": {
+        "x": 2,
+        "y": 578,
+        "w": 155,
+        "h": 162
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 33,
+        "y": 43,
+        "w": 155,
+        "h": 162
+      },
+      "sourceSize": {
+        "w": 226,
+        "h": 220
+      }
+    },
+    "karate-fall-3": {
+      "frame": {
+        "x": 515,
+        "y": 2,
+        "w": 187,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 46,
+        "w": 187,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 226,
+        "h": 220
+      }
+    },
+    "karate-fall-4": {
+      "frame": {
+        "x": 606,
+        "y": 578,
+        "w": 173,
+        "h": 143
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 22,
+        "y": 62,
+        "w": 173,
+        "h": 143
+      },
+      "sourceSize": {
+        "w": 226,
+        "h": 220
+      }
+    },
+    "karate-fall-5": {
+      "frame": {
+        "x": 684,
+        "y": 1803,
+        "w": 175,
+        "h": 83
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 28,
+        "y": 122,
+        "w": 175,
+        "h": 83
+      },
+      "sourceSize": {
+        "w": 226,
+        "h": 220
+      }
+    },
+    "karate-fall-6": {
+      "frame": {
+        "x": 638,
+        "y": 1888,
+        "w": 190,
+        "h": 62
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 143,
+        "w": 190,
+        "h": 62
+      },
+      "sourceSize": {
+        "w": 226,
+        "h": 220
+      }
+    },
+    "karate-fall-7": {
+      "frame": {
+        "x": 441,
+        "y": 2001,
+        "w": 190,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 20,
+        "y": 165,
+        "w": 190,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 226,
+        "h": 220
+      }
+    },
+    "karate-idle-0": {
+      "frame": {
+        "x": 2,
+        "y": 1310,
+        "w": 123,
+        "h": 189
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 16,
+        "w": 123,
+        "h": 189
+      },
+      "sourceSize": {
+        "w": 154,
+        "h": 220
+      }
+    },
+    "karate-idle-1": {
+      "frame": {
+        "x": 378,
+        "y": 1301,
+        "w": 118,
+        "h": 179
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 26,
+        "w": 118,
+        "h": 179
+      },
+      "sourceSize": {
+        "w": 154,
+        "h": 220
+      }
+    },
+    "karate-idle-2": {
+      "frame": {
+        "x": 2,
+        "y": 1867,
+        "w": 119,
+        "h": 170
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 17,
+        "y": 35,
+        "w": 119,
+        "h": 170
+      },
+      "sourceSize": {
+        "w": 154,
+        "h": 220
+      }
+    },
+    "karate-idle-3": {
+      "frame": {
+        "x": 2,
+        "y": 1690,
+        "w": 119,
+        "h": 175
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 17,
+        "y": 30,
+        "w": 119,
+        "h": 175
+      },
+      "sourceSize": {
+        "w": 154,
+        "h": 220
+      }
+    },
+    "karate-idle-4": {
+      "frame": {
+        "x": 2,
+        "y": 1501,
+        "w": 119,
+        "h": 187
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 19,
+        "y": 18,
+        "w": 119,
+        "h": 187
+      },
+      "sourceSize": {
+        "w": 154,
+        "h": 220
+      }
+    },
+    "karate-idle-5": {
+      "frame": {
+        "x": 127,
+        "y": 1324,
+        "w": 118,
+        "h": 189
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 20,
+        "y": 16,
+        "w": 118,
+        "h": 189
+      },
+      "sourceSize": {
+        "w": 154,
+        "h": 220
+      }
+    },
+    "karate-kick-0": {
+      "frame": {
+        "x": 389,
+        "y": 1110,
+        "w": 121,
+        "h": 189
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 21,
+        "y": 20,
+        "w": 121,
+        "h": 189
+      },
+      "sourceSize": {
+        "w": 206,
+        "h": 224
+      }
+    },
+    "karate-kick-1": {
+      "frame": {
+        "x": 236,
+        "y": 1534,
+        "w": 103,
+        "h": 188
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 31,
+        "y": 21,
+        "w": 103,
+        "h": 188
+      },
+      "sourceSize": {
+        "w": 206,
+        "h": 224
+      }
+    },
+    "karate-kick-10": {
+      "frame": {
+        "x": 796,
+        "y": 1493,
+        "w": 91,
+        "h": 187
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 32,
+        "y": 22,
+        "w": 91,
+        "h": 187
+      },
+      "sourceSize": {
+        "w": 206,
+        "h": 224
+      }
+    },
+    "karate-kick-11": {
+      "frame": {
+        "x": 258,
+        "y": 1150,
+        "w": 118,
+        "h": 190
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 25,
+        "y": 19,
+        "w": 118,
+        "h": 190
+      },
+      "sourceSize": {
+        "w": 206,
+        "h": 224
+      }
+    },
+    "karate-kick-2": {
+      "frame": {
+        "x": 702,
+        "y": 1493,
+        "w": 92,
+        "h": 189
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 23,
+        "y": 20,
+        "w": 92,
+        "h": 189
+      },
+      "sourceSize": {
+        "w": 206,
+        "h": 224
+      }
+    },
+    "karate-kick-3": {
+      "frame": {
+        "x": 462,
+        "y": 1669,
+        "w": 99,
+        "h": 191
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 20,
+        "y": 18,
+        "w": 99,
+        "h": 191
+      },
+      "sourceSize": {
+        "w": 206,
+        "h": 224
+      }
+    },
+    "karate-kick-4": {
+      "frame": {
+        "x": 341,
+        "y": 1679,
+        "w": 97,
+        "h": 190
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 20,
+        "y": 18,
+        "w": 97,
+        "h": 190
+      },
+      "sourceSize": {
+        "w": 206,
+        "h": 224
+      }
+    },
+    "karate-kick-5": {
+      "frame": {
+        "x": 162,
+        "y": 572,
+        "w": 133,
+        "h": 192
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 24,
+        "y": 17,
+        "w": 133,
+        "h": 192
+      },
+      "sourceSize": {
+        "w": 206,
+        "h": 224
+      }
+    },
+    "karate-kick-6": {
+      "frame": {
+        "x": 704,
+        "y": 2,
+        "w": 155,
+        "h": 190
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 34,
+        "y": 19,
+        "w": 155,
+        "h": 190
+      },
+      "sourceSize": {
+        "w": 206,
+        "h": 224
+      }
+    },
+    "karate-kick-7": {
+      "frame": {
+        "x": 343,
+        "y": 203,
+        "w": 153,
+        "h": 188
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 34,
+        "y": 21,
+        "w": 153,
+        "h": 188
+      },
+      "sourceSize": {
+        "w": 206,
+        "h": 224
+      }
+    },
+    "karate-kick-8": {
+      "frame": {
+        "x": 247,
+        "y": 1342,
+        "w": 111,
+        "h": 190
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 19,
+        "w": 111,
+        "h": 190
+      },
+      "sourceSize": {
+        "w": 206,
+        "h": 224
+      }
+    },
+    "karate-kick-9": {
+      "frame": {
+        "x": 234,
+        "y": 1724,
+        "w": 93,
+        "h": 188
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 21,
+        "y": 21,
+        "w": 93,
+        "h": 188
+      },
+      "sourceSize": {
+        "w": 206,
+        "h": 224
+      }
+    },
+    "karate-punch-0": {
+      "frame": {
+        "x": 2,
+        "y": 931,
+        "w": 130,
+        "h": 189
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 16,
+        "w": 130,
+        "h": 189
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 220
+      }
+    },
+    "karate-punch-1": {
+      "frame": {
+        "x": 562,
+        "y": 914,
+        "w": 127,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 17,
+        "y": 21,
+        "w": 127,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 220
+      }
+    },
+    "karate-punch-2": {
+      "frame": {
+        "x": 430,
+        "y": 738,
+        "w": 130,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 21,
+        "w": 130,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 220
+      }
+    },
+    "karate-punch-3": {
+      "frame": {
+        "x": 167,
+        "y": 388,
+        "w": 158,
+        "h": 182
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 20,
+        "y": 23,
+        "w": 158,
+        "h": 182
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 220
+      }
+    },
+    "karate-punch-4": {
+      "frame": {
+        "x": 535,
+        "y": 1100,
+        "w": 125,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 19,
+        "y": 21,
+        "w": 125,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 220
+      }
+    },
+    "karate-punch-5": {
+      "frame": {
+        "x": 737,
+        "y": 912,
+        "w": 128,
+        "h": 188
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 17,
+        "w": 128,
+        "h": 188
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 220
+      }
+    },
+    "karate-roll-0": {
+      "frame": {
+        "x": 472,
+        "y": 547,
+        "w": 132,
+        "h": 189
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 24,
+        "y": 16,
+        "w": 132,
+        "h": 189
+      },
+      "sourceSize": {
+        "w": 172,
+        "h": 220
+      }
+    },
+    "karate-roll-1": {
+      "frame": {
+        "x": 781,
+        "y": 579,
+        "w": 104,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 35,
+        "y": 69,
+        "w": 104,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 172,
+        "h": 220
+      }
+    },
+    "karate-roll-2": {
+      "frame": {
+        "x": 702,
+        "y": 1684,
+        "w": 130,
+        "h": 117
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 88,
+        "w": 130,
+        "h": 117
+      },
+      "sourceSize": {
+        "w": 172,
+        "h": 220
+      }
+    },
+    "karate-roll-3": {
+      "frame": {
+        "x": 441,
+        "y": 1862,
+        "w": 120,
+        "h": 131
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 23,
+        "y": 74,
+        "w": 120,
+        "h": 131
+      },
+      "sourceSize": {
+        "w": 172,
+        "h": 220
+      }
+    },
+    "karate-roll-4": {
+      "frame": {
+        "x": 563,
+        "y": 1685,
+        "w": 119,
+        "h": 126
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 24,
+        "y": 79,
+        "w": 119,
+        "h": 126
+      },
+      "sourceSize": {
+        "w": 172,
+        "h": 220
+      }
+    },
+    "karate-roll-5": {
+      "frame": {
+        "x": 123,
+        "y": 1914,
+        "w": 129,
+        "h": 129
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 19,
+        "y": 76,
+        "w": 129,
+        "h": 129
+      },
+      "sourceSize": {
+        "w": 172,
+        "h": 220
+      }
+    },
+    "karate-roll-6": {
+      "frame": {
+        "x": 329,
+        "y": 1871,
+        "w": 110,
+        "h": 143
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 31,
+        "y": 62,
+        "w": 110,
+        "h": 143
+      },
+      "sourceSize": {
+        "w": 172,
+        "h": 220
+      }
+    },
+    "karate-roll-7": {
+      "frame": {
+        "x": 2,
+        "y": 742,
+        "w": 134,
+        "h": 187
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 20,
+        "y": 18,
+        "w": 134,
+        "h": 187
+      },
+      "sourceSize": {
+        "w": 172,
+        "h": 220
+      }
+    },
+    "karate-special-0": {
+      "frame": {
+        "x": 297,
+        "y": 578,
+        "w": 131,
+        "h": 190
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 29,
+        "y": 27,
+        "w": 131,
+        "h": 190
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-1": {
+      "frame": {
+        "x": 131,
+        "y": 1136,
+        "w": 125,
+        "h": 186
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 28,
+        "y": 31,
+        "w": 125,
+        "h": 186
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-10": {
+      "frame": {
+        "x": 780,
+        "y": 1102,
+        "w": 102,
+        "h": 195
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 38,
+        "y": 22,
+        "w": 102,
+        "h": 195
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-11": {
+      "frame": {
+        "x": 498,
+        "y": 1474,
+        "w": 102,
+        "h": 193
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 39,
+        "y": 24,
+        "w": 102,
+        "h": 193
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-12": {
+      "frame": {
+        "x": 515,
+        "y": 163,
+        "w": 152,
+        "h": 190
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 20,
+        "y": 27,
+        "w": 152,
+        "h": 190
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-13": {
+      "frame": {
+        "x": 2,
+        "y": 205,
+        "w": 163,
+        "h": 188
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 21,
+        "y": 29,
+        "w": 163,
+        "h": 188
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-14": {
+      "frame": {
+        "x": 733,
+        "y": 1299,
+        "w": 100,
+        "h": 192
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 38,
+        "y": 25,
+        "w": 100,
+        "h": 192
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-15": {
+      "frame": {
+        "x": 123,
+        "y": 1705,
+        "w": 109,
+        "h": 190
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 45,
+        "y": 27,
+        "w": 109,
+        "h": 190
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-16": {
+      "frame": {
+        "x": 629,
+        "y": 1293,
+        "w": 102,
+        "h": 195
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 35,
+        "y": 22,
+        "w": 102,
+        "h": 195
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-17": {
+      "frame": {
+        "x": 498,
+        "y": 355,
+        "w": 141,
+        "h": 190
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 38,
+        "y": 27,
+        "w": 141,
+        "h": 190
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-18": {
+      "frame": {
+        "x": 178,
+        "y": 2,
+        "w": 175,
+        "h": 192
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 20,
+        "y": 25,
+        "w": 175,
+        "h": 192
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-19": {
+      "frame": {
+        "x": 512,
+        "y": 1286,
+        "w": 115,
+        "h": 186
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 44,
+        "y": 31,
+        "w": 115,
+        "h": 186
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-2": {
+      "frame": {
+        "x": 277,
+        "y": 770,
+        "w": 127,
+        "h": 188
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 36,
+        "y": 29,
+        "w": 127,
+        "h": 188
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-20": {
+      "frame": {
+        "x": 360,
+        "y": 1482,
+        "w": 100,
+        "h": 195
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 36,
+        "y": 22,
+        "w": 100,
+        "h": 195
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-21": {
+      "frame": {
+        "x": 178,
+        "y": 196,
+        "w": 163,
+        "h": 190
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 27,
+        "y": 27,
+        "w": 163,
+        "h": 190
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-22": {
+      "frame": {
+        "x": 602,
+        "y": 1490,
+        "w": 98,
+        "h": 193
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 41,
+        "y": 24,
+        "w": 98,
+        "h": 193
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-23": {
+      "frame": {
+        "x": 669,
+        "y": 194,
+        "w": 140,
+        "h": 193
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 27,
+        "y": 24,
+        "w": 140,
+        "h": 193
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-3": {
+      "frame": {
+        "x": 327,
+        "y": 393,
+        "w": 143,
+        "h": 183
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 35,
+        "y": 34,
+        "w": 143,
+        "h": 183
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-4": {
+      "frame": {
+        "x": 355,
+        "y": 2,
+        "w": 158,
+        "h": 199
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 31,
+        "y": 18,
+        "w": 158,
+        "h": 199
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-5": {
+      "frame": {
+        "x": 134,
+        "y": 948,
+        "w": 127,
+        "h": 186
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 36,
+        "y": 31,
+        "w": 127,
+        "h": 186
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-6": {
+      "frame": {
+        "x": 406,
+        "y": 924,
+        "w": 127,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 33,
+        "y": 33,
+        "w": 127,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-7": {
+      "frame": {
+        "x": 2,
+        "y": 395,
+        "w": 158,
+        "h": 181
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 34,
+        "y": 36,
+        "w": 158,
+        "h": 181
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-8": {
+      "frame": {
+        "x": 2,
+        "y": 2,
+        "w": 174,
+        "h": 201
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 16,
+        "w": 174,
+        "h": 201
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-special-9": {
+      "frame": {
+        "x": 2,
+        "y": 1122,
+        "w": 127,
+        "h": 186
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 30,
+        "y": 31,
+        "w": 127,
+        "h": 186
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 232
+      }
+    },
+    "karate-walk-0": {
+      "frame": {
+        "x": 662,
+        "y": 1102,
+        "w": 116,
+        "h": 189
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 35,
+        "y": 18,
+        "w": 116,
+        "h": 189
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 222
+      }
+    },
+    "karate-walk-1": {
+      "frame": {
+        "x": 811,
+        "y": 194,
+        "w": 73,
+        "h": 190
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 47,
+        "y": 17,
+        "w": 73,
+        "h": 190
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 222
+      }
+    },
+    "karate-walk-2": {
+      "frame": {
+        "x": 123,
+        "y": 1515,
+        "w": 111,
+        "h": 188
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 35,
+        "y": 17,
+        "w": 111,
+        "h": 188
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 222
+      }
+    },
+    "karate-walk-3": {
+      "frame": {
+        "x": 263,
+        "y": 960,
+        "w": 124,
+        "h": 188
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 19,
+        "w": 124,
+        "h": 188
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 222
+      }
+    },
+    "karate-walk-4": {
+      "frame": {
+        "x": 641,
+        "y": 389,
+        "w": 134,
+        "h": 187
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 18,
+        "w": 134,
+        "h": 187
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 222
+      }
+    },
+    "karate-walk-5": {
+      "frame": {
+        "x": 563,
+        "y": 1813,
+        "w": 73,
+        "h": 186
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 42,
+        "y": 18,
+        "w": 73,
+        "h": 186
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 222
+      }
+    },
+    "karate-walk-6": {
+      "frame": {
+        "x": 781,
+        "y": 389,
+        "w": 107,
+        "h": 188
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 29,
+        "y": 17,
+        "w": 107,
+        "h": 188
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 222
+      }
+    },
+    "karate-walk-7": {
+      "frame": {
+        "x": 737,
+        "y": 723,
+        "w": 130,
+        "h": 187
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 19,
+        "w": 130,
+        "h": 187
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 222
+      }
+    }
+  },
+  "meta": {
+    "app": "stickman-fighter-atlas-packer",
+    "version": "1.0",
+    "image": "atlas.webp",
+    "format": "RGBA8888",
+    "size": {
+      "w": 890,
+      "h": 2045
+    },
+    "scale": "1"
+  }
+}

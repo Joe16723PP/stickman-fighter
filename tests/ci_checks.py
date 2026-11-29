@@ -2519,16 +2519,16 @@ TITLE_UI = r'''() => {
       Game.paintPhaser();
       const folder = card.id === 'staff' ? 'staff' : card.id === 'blade' ? 'blade' : 'karate';
       const frame = Math.floor(fighters[0].animT * PACE.spriteFps) % 6;
-      const src = scene.textures.get(folder + '-idle-' + frame).getSourceImage();
+      const art = classIdleSource(card.id, fighters[0].animT * PACE.spriteFps);
+      const src = art && art.image;
       const special = 'SPECIAL · ' + FighterClasses[card.id].super;
-      const brawler = scene.children.list.some(o => o.visible && o.texture && String(o.texture.key).indexOf('brawler-idle-') === 0);
-      if (drawn.filter(img => img === src).length < 2) problems.push('hero sprite ' + folder);
+      const brawler = scene.children.list.some(o => o.visible && o.frame && String(o.frame.name).indexOf('brawler-idle-') === 0);
+      if (!src || art.frame !== frame || drawn.filter(img => img === src).length < 2) problems.push('hero sprite ' + folder);
       if (texts.indexOf(special) < 0) problems.push('special ' + special);
       const heroCss = cssOf(Game.titleLayout().hero);
       if (heroCss.h < innerHeight * 0.72 - 1) problems.push('hero ' + card.id + ' ' + heroCss.h.toFixed(1));
       if (brawler) problems.push('brawler still drawn');
-      const cardSrc = scene.textures.get(folder + '-idle-' + frame).getSourceImage();
-      if (drawn.filter(img => img === cardSrc).length < 1) problems.push('card sprite ' + folder);
+      if (!src || drawn.filter(img => img === src).length < 1) problems.push('card sprite ' + folder);
     }
     const hard = Game.titleLayout().levels.find(l => l.id === 'hard');
     tap(hard);
@@ -2672,6 +2672,7 @@ BODY_SCALE = r'''() => {
   const same = (a, b) => a.x === b.x && a.depth === b.depth && a.hp === b.hp && a.meter === b.meter
     && a.hx === b.hx && a.hy === b.hy && a.hw === b.hw && a.hh === b.hh;
   const visible = () => Game.phaserScene.children.list.filter(o => o.visible && o.type === 'Image' && o.texture);
+  const spriteName = (o) => (o.frame && o.frame.name && o.frame.name !== '__BASE') ? String(o.frame.name) : String(o.texture.key);
   try {
     if (!Game.paintPhaser || !Game.phaserScene) { out.pass = false; out.error = 'paint missing'; return out; }
     Game.frame = function(){};
@@ -2706,8 +2707,8 @@ BODY_SCALE = r'''() => {
         const beforeEnemy = snap(brawler.f);
         Game.paintPhaser();
         const images = visible();
-        const left = images.find(o => String(o.texture.key).indexOf(folder + '-idle-') === 0);
-        const right = images.find(o => String(o.texture.key).indexOf('brawler-idle-') === 0);
+        const left = images.find(o => spriteName(o).indexOf(folder + '-idle-') === 0);
+        const right = images.find(o => spriteName(o).indexOf('brawler-idle-') === 0);
         const playerH = left ? left.getBounds().height : 0;
         const enemyH = right ? right.getBounds().height : 0;
         const ratio = enemyH ? playerH / enemyH : 0;
@@ -2723,7 +2724,7 @@ BODY_SCALE = r'''() => {
           enemyScale: right ? +Math.abs(right.scaleY).toFixed(5) : 0,
           expected: +expected.toFixed(5),
           scaleOk, heightOk, gameplayOk,
-          left: left && left.texture.key, right: right && right.texture.key,
+          left: left && spriteName(left), right: right && spriteName(right),
         };
         out.rows.push(row);
         if (!scaleOk || !heightOk || !gameplayOk) out.pass = false;
@@ -2739,7 +2740,7 @@ BODY_SCALE = r'''() => {
       const f = fighters[0];
       f.state = 'idle'; f.atk = null; f.animT = 0; f.hp = 100; f.ragdollActive = false;
       Game.paintPhaser();
-      const img = visible().find(o => String(o.texture.key).indexOf(folder + '-idle-') === 0);
+      const img = visible().find(o => spriteName(o).indexOf(folder + '-idle-') === 0);
       const expected = (96 * f.drawS()) / BODY * screenOf();
       const scale = img ? Math.abs(img.scaleY) : 0;
       const ok = !!(img && Math.abs(scale - expected) < 1e-3);
@@ -2758,9 +2759,10 @@ HEAVY_SPRITES = r'''() => {
   const out = { pass: true, problems: [] };
   const fail = (msg) => { out.pass = false; out.problems.push(msg); };
   const visible = () => Game.phaserScene.children.list.filter(o => o.visible && o.type === 'Image' && o.texture);
+  const spriteName = (o) => (o.frame && o.frame.name && o.frame.name !== '__BASE') ? String(o.frame.name) : String(o.texture.key);
   const keyOf = (prefix) => {
-    const img = visible().find(o => String(o.texture.key).indexOf(prefix) === 0);
-    return img ? String(img.texture.key) : '';
+    const img = visible().find(o => spriteName(o).indexOf(prefix) === 0);
+    return img ? spriteName(img) : '';
   };
   const holdCounts = (phaseLen, holds) => {
     const art = holds.reduce((sum, n) => sum + n, 0) || 1;
@@ -2802,8 +2804,9 @@ HEAVY_SPRITES = r'''() => {
     Game.banner = ''; Game.phase = 'fight'; Game.fighting = 1; Game.mode = 'beatemup';
     const scene = Game.phaserScene;
     const missing = [];
+    const heavyAtlas = scene.textures.exists('heavy') ? scene.textures.get('heavy') : null;
     for (const [name, count] of Object.entries({ idle: 6, walk: 8, slam: 9, hit: 4, fall: 6 })) {
-      for (let i = 0; i < count; i++) if (!scene.textures.exists('heavy-' + name + '-' + i)) missing.push(name + ':' + i);
+      for (let i = 0; i < count; i++) if (!heavyAtlas || !heavyAtlas.has('heavy-' + name + '-' + i)) missing.push(name + ':' + i);
     }
     if (missing.length) fail('missing textures ' + missing.join(','));
     const paint = () => { Game.paintPhaser(); };
@@ -2818,9 +2821,9 @@ HEAVY_SPRITES = r'''() => {
     if (!out.player) fail('player sprite missing');
     if (plates().length) fail('vector plate visible on idle: ' + plates().join(','));
     const imgs = visible();
-    const hvImg = imgs.find(o => String(o.texture.key).indexOf('heavy-') === 0);
-    const brImg = imgs.find(o => String(o.texture.key).indexOf('brawler-idle-') === 0);
-    const plImg = imgs.find(o => String(o.texture.key).indexOf('karate-idle-') === 0);
+    const hvImg = imgs.find(o => spriteName(o).indexOf('heavy-') === 0);
+    const brImg = imgs.find(o => spriteName(o).indexOf('brawler-idle-') === 0);
+    const plImg = imgs.find(o => spriteName(o).indexOf('karate-idle-') === 0);
     const ratio = brImg && hvImg ? Math.abs(hvImg.scaleY) / Math.abs(brImg.scaleY) : 0;
     out.scale = +ratio.toFixed(4);
     out.scaleMul = heavy.scaleMul;
@@ -2895,6 +2898,216 @@ HEAVY_SPRITES = r'''() => {
   return out;
 }'''
 
+ASSET_SCHEDULE = r'''() => {
+  const problems = [];
+  const boot = (typeof bootPreloadList === 'function') ? bootPreloadList() : [];
+  const manifest = (Game.bootManifest || []).map(f => f.key + '|' + f.url + '|' + (f.json || ''));
+  const again = boot.map(f => f.key + '|' + f.url + '|' + (f.json || ''));
+  if (!boot.length) problems.push('boot list empty');
+  if (manifest.join('\n') !== again.join('\n')) problems.push('boot manifest is not bootPreloadList');
+  const heroes = ['karate', 'staff', 'blade'];
+  const allowed = new Set(['menu-idle', 'menu-bg']);
+  if (boot.length !== allowed.size) problems.push('boot count ' + boot.length + ' expected ' + allowed.size);
+  for (const frame of boot) {
+    if (!allowed.has(frame.key)) problems.push('boot extra ' + frame.key);
+    if (heroes.indexOf(frame.key) >= 0) problems.push('boot loaded full hero ' + frame.key);
+    if (frame.key === 'menu-bg') {
+      if (frame.kind !== 'image') problems.push('menu kind ' + frame.kind);
+      if (String(frame.url).indexOf('assets/backgrounds/main-menu.webp') !== 0) problems.push('menu url ' + frame.url);
+    } else if (frame.key === 'menu-idle') {
+      if (frame.kind !== 'atlas') problems.push('boot kind ' + frame.key);
+      if (frame.url !== 'assets/characters/menu-idle/atlas.webp') problems.push('atlas url ' + frame.url);
+      if (frame.json !== 'assets/characters/menu-idle/atlas.json') problems.push('atlas json ' + frame.json);
+    }
+  }
+  allowed.forEach(key => { if (!boot.some(f => f.key === key)) problems.push('boot missing ' + key); });
+  if (typeof heroBackgroundList !== 'function') problems.push('heroBackgroundList missing');
+  else {
+    const bg = heroBackgroundList();
+    const gotBg = bg.map(f => f.key).sort();
+    if (gotBg.join(',') !== heroes.slice().sort().join(',')) problems.push('background heroes ' + gotBg.join(','));
+    bg.forEach(f => {
+      if (f.kind !== 'atlas' || f.key === 'menu-idle') problems.push('background entry ' + f.key);
+      if (f.url !== 'assets/characters/' + f.key + '/atlas.webp') problems.push('background url ' + f.url);
+      if (f.json !== 'assets/characters/' + f.key + '/atlas.json') problems.push('background json ' + f.json);
+    });
+  }
+  if (typeof entryAssetList !== 'function') problems.push('entryAssetList missing');
+  else {
+    const block = entryAssetList('staff', 2).map(f => f.key).sort();
+    const expectBlock = ['brawler', 'dockmaster', 'grappler', 'staff'];
+    if (block.join(',') !== expectBlock.join(',')) problems.push('stage entry block ' + block.join(','));
+  }
+  const posed = new Set(['brawler', 'rusher', 'grappler', 'heavy', 'block-captain', 'dockmaster']);
+  const bossPack = { bossBlockParty: 'block-captain', bossDockHaulIn: 'dockmaster' };
+  if (typeof stageEntryList !== 'function') problems.push('stageEntryList missing');
+  (ARCADE_STAGE_SETTINGS || []).forEach((chapter, index) => {
+    const stage = index + 1;
+    const list = stageEntryList(stage) || [];
+    const expect = new Set();
+    (chapter.waves || []).forEach(wave => (wave.enemyFocus || []).forEach(kind => { if (posed.has(kind)) expect.add(kind); }));
+    const sig = chapter.boss && chapter.boss.profile && chapter.boss.profile.signature && chapter.boss.profile.signature.key;
+    if (bossPack[sig]) expect.add(bossPack[sig]);
+    const got = new Set(list.map(f => f.pack));
+    expect.forEach(kind => {
+      const frames = list.filter(f => f.pack === kind);
+      if (frames.length !== 1) problems.push('stage ' + stage + ' atlas count ' + kind + ' ' + frames.length);
+      frames.forEach(f => {
+        if (f.kind !== 'atlas' || f.key !== kind) problems.push('stage ' + stage + ' entry ' + f.key);
+        if (f.url !== 'assets/characters/' + kind + '/atlas.webp') problems.push('stage url ' + f.url);
+        if (f.json !== 'assets/characters/' + kind + '/atlas.json') problems.push('stage json ' + f.json);
+      });
+    });
+    got.forEach(pack => { if (!expect.has(pack)) problems.push('stage ' + stage + ' extra ' + pack); });
+    heroes.forEach(id => { if (got.has(id)) problems.push('stage ' + stage + ' loaded hero ' + id); });
+    if (stage === 1 && (!expect.has('brawler') || !expect.has('rusher') || !expect.has('block-captain'))) problems.push('stage 1 packs');
+    if (stage === 2 && (!expect.has('grappler') || !expect.has('dockmaster') || !expect.has('brawler'))) problems.push('stage 2 packs');
+  });
+  return { pass: problems.length === 0, problems, boot: boot.length };
+}'''
+
+ATLAS_FRAMES = r'''async () => {
+  const problems = [];
+  const listed = (typeof animationFrames === 'function') ? animationFrames() : null;
+  if (!listed) { problems.push('animationFrames missing'); return { pass: false, problems }; }
+  let count = 0;
+  for (const pack of Object.keys(listed)) {
+    const names = listed[pack] || [];
+    count += names.length;
+    let json = null;
+    try {
+      const res = await fetch('assets/characters/' + pack + '/atlas.json');
+      if (!res.ok) problems.push('atlas json ' + pack + ' ' + res.status);
+      else json = await res.json();
+    } catch (err) {
+      problems.push('atlas json ' + pack + ' ' + err);
+    }
+    const frames = (json && json.frames) || {};
+    const have = new Set(Object.keys(frames));
+    for (const name of names) {
+      if (!have.has(name)) problems.push('missing ' + name);
+      else {
+        const data = frames[name];
+        if (!data.sourceSize || !data.spriteSourceSize) problems.push('trim ' + name);
+      }
+      have.delete(name);
+    }
+    have.forEach(name => problems.push('unreferenced ' + name));
+  }
+  let menu = null;
+  try {
+    const res = await fetch('assets/characters/menu-idle/atlas.json');
+    if (!res.ok) problems.push('menu-idle json ' + res.status);
+    else menu = await res.json();
+  } catch (err) {
+    problems.push('menu-idle json ' + err);
+  }
+  const menuFrames = (menu && menu.frames) || {};
+  const menuNames = Object.keys(menuFrames);
+  const want = [];
+  for (const id of ['karate', 'staff', 'blade']) {
+    for (let i = 0; i < 6; i++) want.push(id + '-idle-' + i);
+  }
+  if (menuNames.length !== want.length) problems.push('menu-idle count ' + menuNames.length);
+  for (const name of want) {
+    const idle = menuFrames[name];
+    if (!idle) { problems.push('menu-idle missing ' + name); continue; }
+    const pack = name.slice(0, name.indexOf('-idle-'));
+    let full = null;
+    try {
+      const res = await fetch('assets/characters/' + pack + '/atlas.json');
+      full = res.ok ? await res.json() : null;
+    } catch (err) { full = null; }
+    const src = full && full.frames && full.frames[name];
+    if (!src) problems.push('full atlas missing ' + name);
+    else if (JSON.stringify(src.sourceSize) !== JSON.stringify(idle.sourceSize)
+      || JSON.stringify(src.spriteSourceSize) !== JSON.stringify(idle.spriteSourceSize)) {
+      problems.push('menu-idle trim ' + name);
+    }
+  }
+  menuNames.forEach(name => { if (want.indexOf(name) < 0) problems.push('menu-idle extra ' + name); });
+  return { pass: problems.length === 0, problems, packs: Object.keys(listed).length, frames: count, menu: menuNames.length };
+}'''
+
+HERO_FRAME_CLEAN = r'''async (bases) => {
+  // Hero art guard. A baked-in ground shadow or a dark wedge between the legs
+  // shows up as a solid block of opaque near-black pixels (luma < 40, alpha > 200)
+  // in the feet band: the bottom 20% of the frame's opaque bounding box. Ink
+  // outlines are thin, so the mask is eroded with a 3x3 square first; then the
+  // largest 4-connected block left in the band must stay at or under MAX_BLOCK px.
+  // Current frames peak at ~400 px (staff fall); the pre-cleanup Karate frames
+  // (before 7199fa3) measure 1500-2400 px.
+  const MAX_BLOCK = 800, BAND = 0.2, LUMA = 40, ALPHA = 200;
+  const problems = [], rows = [];
+  const heroes = ['karate', 'staff', 'blade'];
+  bases = bases || {};
+  let frames = 0;
+  for (const id of heroes) {
+    const base = bases[id] || ('assets/characters/' + id + '/');
+    let json = null, img = null;
+    try {
+      const res = await fetch(base + 'atlas.json');
+      if (!res.ok) { problems.push(id + ' json ' + res.status); continue; }
+      json = await res.json();
+      const blob = await (await fetch(base + 'atlas.webp')).blob();
+      img = await createImageBitmap(blob);
+    } catch (err) { problems.push(id + ' load ' + err); continue; }
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width; canvas.height = img.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0);
+    let worst = { name: '', block: 0 };
+    for (const [name, data] of Object.entries(json.frames || {})) {
+      if (data.rotated) { problems.push(name + ' rotated'); continue; }
+      const { x, y, w, h } = data.frame;
+      const px = ctx.getImageData(x, y, w, h).data;
+      const dark = new Uint8Array(w * h);
+      let top = -1, bot = -1;
+      for (let j = 0; j < h; j++) {
+        for (let i = 0; i < w; i++) {
+          const o = (j * w + i) * 4, a = px[o + 3];
+          if (a <= ALPHA) continue;
+          if (top < 0) top = j;
+          bot = j;
+          if (0.299 * px[o] + 0.587 * px[o + 1] + 0.114 * px[o + 2] < LUMA) dark[j * w + i] = 1;
+        }
+      }
+      frames++;
+      if (top < 0) continue;
+      const cut = Math.floor(bot - (bot - top) * BAND);
+      const core = new Uint8Array(w * h);
+      for (let j = Math.max(cut, 1); j < h - 1; j++) {
+        for (let i = 1; i < w - 1; i++) {
+          let all = 1;
+          for (let dj = -1; dj <= 1 && all; dj++) for (let di = -1; di <= 1; di++) if (!dark[(j + dj) * w + i + di]) { all = 0; break; }
+          core[j * w + i] = all;
+        }
+      }
+      let block = 0;
+      const stack = [];
+      for (let k = 0; k < w * h; k++) {
+        if (!core[k]) continue;
+        core[k] = 0; stack.push(k);
+        let size = 0;
+        while (stack.length) {
+          const c = stack.pop(); size++;
+          const ci = c % w, cj = (c - ci) / w;
+          if (ci > 0 && core[c - 1]) { core[c - 1] = 0; stack.push(c - 1); }
+          if (ci < w - 1 && core[c + 1]) { core[c + 1] = 0; stack.push(c + 1); }
+          if (cj > 0 && core[c - w]) { core[c - w] = 0; stack.push(c - w); }
+          if (cj < h - 1 && core[c + w]) { core[c + w] = 0; stack.push(c + w); }
+        }
+        if (size > block) block = size;
+      }
+      if (block > worst.block) worst = { name, block };
+      if (block > MAX_BLOCK) problems.push(name + ' dark block ' + block + 'px in feet band (max ' + MAX_BLOCK + ')');
+    }
+    rows.push({ hero: id, frames: Object.keys(json.frames || {}).length, worst: worst.name, block: worst.block });
+  }
+  if (frames < 100) problems.push('only ' + frames + ' hero frames scanned');
+  return { pass: problems.length === 0, problems, rows, max: MAX_BLOCK };
+}'''
+
 DEATH_FALL = r'''() => {
   // Knockdown and KO must paint <name>-fall, advance off the standing first frame
   // while animT stays frozen (the beat 'em up death path only calls updateRagdoll),
@@ -2902,9 +3115,16 @@ DEATH_FALL = r'''() => {
   const out = { pass: true, problems: [], rows: [] };
   const fail = (msg) => { out.pass = false; out.problems.push(msg); };
   const visible = () => Game.phaserScene.children.list.filter(o => o.visible && o.type === 'Image' && o.texture);
+  // Per-character atlases: the frame identity is the atlas frame name
+  // (<name>-<clip>-<N>, the old PNG file name without .png). Fall back to a
+  // per-frame texture key so the check still reads a standalone frame texture.
+  const frameId = (o) => {
+    const frame = o.frame && o.frame.name != null ? String(o.frame.name) : '';
+    return frame && frame !== '__BASE' ? frame : String(o.texture.key);
+  };
   const keyOf = (prefix) => {
-    const img = visible().find(o => String(o.texture.key).indexOf(prefix) === 0);
-    return img ? String(img.texture.key) : '';
+    const img = visible().find(o => frameId(o).indexOf(prefix) === 0);
+    return img ? frameId(img) : '';
   };
   const counts = {
     karate: 8, staff: 8, blade: 8, brawler: 8, rusher: 8,
@@ -3025,9 +3245,16 @@ WALK_CYCLE = r'''() => {
   const out = { pass: true, problems: [], rows: [] };
   const fail = (msg) => { out.pass = false; out.problems.push(msg); };
   const visible = () => Game.phaserScene.children.list.filter(o => o.visible && o.type === 'Image' && o.texture);
+  // Per-character atlases: the frame identity is the atlas frame name
+  // (<name>-<clip>-<N>, the old PNG file name without .png). Fall back to a
+  // per-frame texture key so the check still reads a standalone frame texture.
+  const frameId = (o) => {
+    const frame = o.frame && o.frame.name != null ? String(o.frame.name) : '';
+    return frame && frame !== '__BASE' ? frame : String(o.texture.key);
+  };
   const keyOf = (prefix) => {
-    const img = visible().find(o => String(o.texture.key).indexOf(prefix) === 0);
-    return img ? String(img.texture.key) : '';
+    const img = visible().find(o => frameId(o).indexOf(prefix) === 0);
+    return img ? frameId(img) : '';
   };
   try {
     if (!Game.paintPhaser || !Game.phaserScene) { fail('paint missing'); return out; }
@@ -3469,23 +3696,53 @@ def main():
             loaded = {'pass': False, 'error': 'preload did not finish'}
             try:
                 load_page.wait_for_function(
-                    "() => !!(Game.phaserScene && Game.phaserScene.textures.exists('karate-punch-5') && Game.phaserScene.textures.exists('karate-special-23'))",
+                    """() => {
+                      const s = Game.phaserScene;
+                      if (!s || !s.textures.exists('karate') || !s.textures.exists('heavy') || !s.textures.exists('brawler')) return false;
+                      const k = s.textures.get('karate');
+                      return k.has('karate-punch-5') && k.has('karate-special-23');
+                    }""",
                     timeout=20000)
                 loaded = load_page.evaluate('''() => {
                   const scene = Game.phaserScene;
+                  const atlas = scene.textures.exists('karate') ? scene.textures.get('karate') : null;
                   const need = { idle: 6, walk: 8, punch: 6, kick: 12, fall: 8, roll: 8, special: 24 };
                   const missing = [];
                   for (const [name, count] of Object.entries(need)) {
-                    for (let i = 0; i < count; i++) if (!scene.textures.exists('karate-' + name + '-' + i)) missing.push(name + ':' + i);
+                    for (let i = 0; i < count; i++) if (!atlas || !atlas.has('karate-' + name + '-' + i)) missing.push(name + ':' + i);
                   }
                   const combo = [];
-                  for (let i = 0; i < 18; i++) if (scene.textures.exists('karate-combo-' + i)) combo.push(i);
+                  for (let i = 0; i < 18; i++) if (atlas && atlas.has('karate-combo-' + i)) combo.push(i);
                   const keys = scene.textures.getTextureKeys().filter(k => String(k).indexOf('karate-combo') === 0);
                   return { missing, combo, keys, pass: missing.length === 0 && combo.length === 0 && keys.length === 0 };
                 }''')
             except Exception as exc:
                 loaded = {'pass': False, 'error': str(exc)}
             print('karate texture load', json.dumps({k: v for k, v in loaded.items() if k != 'pass'}))
+            try:
+                schedule = load_page.evaluate(ASSET_SCHEDULE)
+            except Exception as exc:
+                schedule = {'pass': False, 'problems': [str(exc)]}
+            print('asset schedule', json.dumps({k: v for k, v in schedule.items() if k != 'pass'}))
+            if not schedule.get('pass'):
+                failures.append('Asset schedule failed: boot preload must be only the menu-idle atlas plus the menu background, full hero atlases must stream after the menu, and each stage\'s posed enemies and boss must be one atlas on the stage-entry list: '
+                                + json.dumps(schedule.get('problems')))
+            try:
+                atlas_frames = load_page.evaluate(ATLAS_FRAMES)
+            except Exception as exc:
+                atlas_frames = {'pass': False, 'problems': [str(exc)]}
+            print('atlas frames', json.dumps({k: v for k, v in atlas_frames.items() if k != 'pass'}))
+            if not atlas_frames.get('pass'):
+                failures.append('Atlas frames failed: every animation frame name must exist in that character\'s atlas.json: '
+                                + json.dumps(atlas_frames.get('problems')))
+            try:
+                hero_clean = load_page.evaluate(HERO_FRAME_CLEAN)
+            except Exception as exc:
+                hero_clean = {'pass': False, 'problems': [str(exc)]}
+            print('hero frame clean', json.dumps({k: v for k, v in hero_clean.items() if k != 'pass'}))
+            if not hero_clean.get('pass'):
+                failures.append('Hero frame clean failed: no Karate, Staff or Blade atlas frame may carry a baked ground shadow or dark wedge (a solid block of opaque near-black pixels, luma < 40 and alpha > 200, larger than '
+                                + str(hero_clean.get('max', 800)) + 'px after a 3x3 erosion, in the bottom 20% of the frame): ' + json.dumps(hero_clean.get('problems')))
             if not loaded.get('pass') or load_problems:
                 failures.append('Texture load failed: game preload left Karate frames missing, loaded a combo texture, or reported a missing file: '
                                 + json.dumps({'loaded': {k: v for k, v in loaded.items() if k != 'pass'}, 'http': load_problems[:8]}))
@@ -3511,6 +3768,17 @@ def main():
                 if not heavy_sprites.get('pass'):
                     failures.append('Heavy sprites failed: expected heavy-* frames (no vector plate) at scale 1.12 with feet on the shared floor line, and slam frames following timing [10,10,10,4,14,12,10,8,4] across the existing wind-up, swing, and recovery: '
                                     + json.dumps({k: v for k, v in heavy_sprites.items() if k != 'pass'}))
+                # DEATH_FALL / WALK_CYCLE read atlas frame names. Under automation the
+                # harness queues every stage pack with the hero atlases; wait for all of them.
+                posed_packs = ['karate', 'staff', 'blade', 'brawler', 'rusher', 'grappler', 'heavy', 'block-captain', 'dockmaster']
+                try:
+                    load_page.wait_for_function(
+                        """(packs) => {
+                          const s = Game.phaserScene;
+                          return !!s && packs.every(p => s.textures.exists(p) && s.textures.get(p).has(p + '-fall-0') && s.textures.get(p).has(p + '-walk-0'));
+                        }""", arg=posed_packs, timeout=20000)
+                except Exception as exc:
+                    failures.append('Posed atlases did not load for the death fall / walk cycle checks: ' + str(exc))
                 death_fall = load_page.evaluate(DEATH_FALL)
                 print('death fall', json.dumps({k: v for k, v in death_fall.items() if k != 'pass'}))
                 if not death_fall.get('pass'):

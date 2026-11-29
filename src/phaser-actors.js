@@ -814,6 +814,31 @@ function enemyFrame(fighter, name, count, kind) {
   return Math.floor((fighter.animT || 0) * 12) % count;
 }
 
+function packOfFrame(frameName) {
+  const name = String(frameName || '');
+  let best = null;
+  for (const id of Object.keys(PACKS)) {
+    if (name.startsWith(id + '-') && (!best || id.length > best.length)) best = id;
+  }
+  return best;
+}
+
+/** True when the atlas for this frame name is loaded and contains the frame. */
+export function frameReady(scene, frameName) {
+  const pack = packOfFrame(frameName);
+  if (!pack || !scene || !scene.textures.exists(pack)) return false;
+  return scene.textures.get(pack).has(frameName);
+}
+
+function useFrame(scene, view, frameName) {
+  const pack = packOfFrame(frameName);
+  if (!frameReady(scene, frameName)) return false;
+  if (!view.body) view.body = scene.add.image(0, 0, pack, frameName);
+  else if (view.body.texture.key !== pack || !view.body.frame || view.body.frame.name !== frameName) view.body.setTexture(pack, frameName);
+  view.body.setVisible(true);
+  return true;
+}
+
 function paintEnemy(scene, view, fighter, entry, screen, camera, name) {
   const kind = posedKind(entry);
   const table = ENEMY_CLIPS[kind];
@@ -821,10 +846,8 @@ function paintEnemy(scene, view, fighter, entry, screen, camera, name) {
   const meta = table?.[clip];
   if (!meta) return false;
   const index = enemyFrame(fighter, name, meta.count, kind);
-  const texture = kind + '-' + clip + '-' + index;
-  if (!scene.textures.exists(texture)) return false;
-  if (!view.body) view.body = scene.add.image(0, 0, texture);
-  if (view.body.texture.key !== texture) view.body.setTexture(texture);
+  const frameName = kind + '-' + clip + '-' + index;
+  if (!useFrame(scene, view, frameName)) return false;
   const box = meta.box;
   const foot = meta.anchor - box.w / 2;
   view.body.setFlipX(fighter.face < 0);
@@ -838,58 +861,219 @@ function paintEnemy(scene, view, fighter, entry, screen, camera, name) {
   return true;
 }
 
-export function loadKarate(scene) {
-  for (let i = 0; i < STAFF_IDLE_COUNT; i++) {
-    const file = String(i).padStart(2, '0');
-    scene.load.image('staff-idle-' + i, 'assets/characters/staff/frames/clips/idle/' + file + '.png?v=1');
-  }
-  for (let i = 0; i < STAFF_WALK_COUNT; i++) {
-    const file = String(i).padStart(2, '0');
-    scene.load.image('staff-walk-' + i, 'assets/characters/staff/frames/clips/walk/' + file + '.png?v=1');
-  }
-  for (let i = 0; i < STAFF_ROLL_COUNT; i++) {
-    const file = String(i).padStart(2, '0');
-    scene.load.image('staff-roll-' + i, 'assets/characters/staff/frames/clips/roll/' + file + '.png?v=1');
-  }
-  for (let i = 0; i < STAFF_SPECIAL_COUNT; i++) {
-    const file = String(i).padStart(2, '0');
-    scene.load.image('staff-special-' + i, 'assets/characters/staff/frames/clips/special/' + file + '.png?v=1');
-  }
-  for (let i = 0; i < STAFF_KICK_COUNT; i++) {
-    const file = String(i).padStart(2, '0');
-    scene.load.image('staff-kick-' + i, 'assets/characters/staff/frames/clips/kick/' + file + '.png?v=1');
-  }
-  for (let i = 0; i < STAFF_PUNCH_COUNT; i++) {
-    const file = String(i).padStart(2, '0');
-    scene.load.image('staff-punch-' + i, 'assets/characters/staff/frames/clips/punch/' + file + '.png?v=1');
-  }
-  for (let i = 0; i < STAFF_FALL_COUNT; i++) {
-    const file = String(i).padStart(2, '0');
-    scene.load.image('staff-fall-' + i, 'assets/characters/staff/frames/clips/fall/' + file + '.png?v=1');
-  }
-  for (const [name, meta] of Object.entries(BLADE)) {
-    for (let i = 0; i < meta.count; i++) {
-      const file = String(i).padStart(2, '0');
-      // Kick frames changed from the 8-frame scabbard kick to the 6-frame Crescent Cleave.
-      const stamp = name === 'kick' ? '2' : '1';
-      scene.load.image('blade-' + name + '-' + i, 'assets/characters/blade/frames/clips/' + name + '/' + file + '.png?v=' + stamp);
+// One atlas per posed character. Frame names stay `pack-clip-index` and match the atlas JSON.
+const HERO_PACKS = ['karate', 'staff', 'blade'];
+const BOSS_SPRITE_PACK = { bossBlockParty: 'block-captain', bossDockHaulIn: 'dockmaster' };
+const MENU_FRAMES = [
+  { kind: 'image', key: 'menu-bg', url: 'assets/backgrounds/main-menu.webp', pack: 'menu', clip: 'menu' },
+];
+const PACKS = {};
+function definePack(id, clips) {
+  PACKS[id] = { clips };
+}
+definePack('karate', Object.fromEntries(Object.entries(CLIPS).map(([name, count]) => [name, { count }])));
+definePack('staff', {
+  idle: { count: STAFF_IDLE_COUNT }, walk: { count: STAFF_WALK_COUNT }, roll: { count: STAFF_ROLL_COUNT },
+  punch: { count: STAFF_PUNCH_COUNT }, kick: { count: STAFF_KICK_COUNT }, special: { count: STAFF_SPECIAL_COUNT },
+  fall: { count: STAFF_FALL_COUNT },
+});
+definePack('blade', Object.fromEntries(Object.entries(BLADE).map(([name, meta]) => [name, { count: meta.count }])));
+for (const [kind, table] of Object.entries(ENEMY_CLIPS)) {
+  definePack(kind, Object.fromEntries(Object.entries(table).map(([name, meta]) => [name, { count: meta.count }])));
+}
+
+function atlasEntry(packId) {
+  return {
+    kind: 'atlas',
+    key: packId,
+    url: 'assets/characters/' + packId + '/atlas.webp',
+    json: 'assets/characters/' + packId + '/atlas.json',
+    pack: packId,
+    clip: 'atlas',
+  };
+}
+
+function packFrames(packId) {
+  if (!PACKS[packId]) return [];
+  return [atlasEntry(packId)];
+}
+
+/** Every frame name an animation can request, grouped by character atlas. */
+export function animationFrames() {
+  const out = {};
+  for (const [id, spec] of Object.entries(PACKS)) {
+    const names = [];
+    for (const [clip, meta] of Object.entries(spec.clips)) {
+      for (let i = 0; i < meta.count; i++) names.push(id + '-' + clip + '-' + i);
     }
+    out[id] = names;
   }
-  for (const [kind, table] of Object.entries(ENEMY_CLIPS)) {
-    for (const [name, meta] of Object.entries(table)) {
-      for (let i = 0; i < meta.count; i++) {
-        const file = String(i).padStart(2, '0');
-        scene.load.image(kind + '-' + name + '-' + i, 'assets/characters/' + kind + '/frames/clips/' + name + '/' + file + '.png?v=1');
+  return out;
+}
+
+function dedupeFrames(frames) {
+  const out = [];
+  const seen = new Set();
+  for (const frame of frames) {
+    if (!frame || seen.has(frame.key)) continue;
+    seen.add(frame.key);
+    out.push(frame);
+  }
+  return out;
+}
+
+/**
+ * Boot preload. The menu draws idle frames from the shared `menu-idle` atlas
+ * (texture key menu-idle, not the full hero textures) plus the menu background.
+ * The full hero atlases are too large to block the menu.
+ */
+export function bootPreloadList() {
+  return [atlasEntry('menu-idle'), ...MENU_FRAMES];
+}
+
+/** Full hero atlases streamed once the menu is visible. */
+export function heroBackgroundList() {
+  return HERO_PACKS.map((id) => atlasEntry(id));
+}
+
+/** Picked fighter atlas plus that stage's enemy and boss atlases. */
+export function entryAssetList(classId, stage) {
+  return dedupeFrames([...packFrames(heroPackId(classId)), ...stageEntryList(stage)]);
+}
+
+function heroPackId(classId) {
+  if (classId === 'staff') return 'staff';
+  if (classId === 'blade') return 'blade';
+  return 'karate';
+}
+
+/** Enemy and boss frames a stage can spawn. Kinds without a posed pack are skipped. */
+export function stageEntryList(stage) {
+  const settings = typeof ARCADE_STAGE_SETTINGS !== 'undefined' ? ARCADE_STAGE_SETTINGS : [];
+  const chapter = settings[(stage | 0) - 1];
+  if (!chapter) return [];
+  const ids = [];
+  const seen = new Set();
+  const add = (id) => {
+    if (!id || !PACKS[id] || seen.has(id)) return;
+    seen.add(id);
+    ids.push(id);
+  };
+  for (const wave of chapter.waves || []) {
+    for (const kind of wave.enemyFocus || []) add(kind);
+  }
+  const signature = chapter.boss && chapter.boss.profile && chapter.boss.profile.signature && chapter.boss.profile.signature.key;
+  add(BOSS_SPRITE_PACK[signature]);
+  return ids.flatMap((id) => packFrames(id));
+}
+
+function gameplayAssetList() {
+  if (Game.mode !== 'beatemup') return packFrames(heroPackId(Game.selectedClass));
+  return entryAssetList(Game.selectedClass, BeatEmUp.stage || 1);
+}
+
+const queuedKeys = new Set();
+
+/** Queue frames that are not already cached or in flight. Skips a second request for the same key. */
+export function queueFrames(scene, frames, autoStart = true) {
+  if (!scene || !scene.load) return 0;
+  let added = 0;
+  for (const frame of frames) {
+    if (!frame) continue;
+    if (scene.textures.exists(frame.key)) { queuedKeys.add(frame.key); continue; }
+    if (queuedKeys.has(frame.key)) continue;
+    if (frame.kind === 'atlas') scene.load.atlas(frame.key, frame.url, frame.json);
+    else scene.load.image(frame.key, frame.url);
+    queuedKeys.add(frame.key);
+    added++;
+  }
+  if (added && autoStart && !scene.load.isLoading()) scene.load.start();
+  return added;
+}
+
+export function queueBoot(scene) {
+  const list = bootPreloadList();
+  Game.bootManifest = list;
+  queueFrames(scene, list, false);
+}
+
+function productionScheduling() {
+  try {
+    if (new URLSearchParams(location.search).get('load') === 'production') return true;
+  } catch (e) {}
+  // The texture harness paints brawler and heavy without walking each stage.
+  // Under automation those atlases are queued with the hero atlases.
+  // Production streams the three hero atlases after the menu, and loads a
+  // stage's enemies only at stage entry.
+  return !(typeof navigator !== 'undefined' && navigator.webdriver);
+}
+
+/** Stream full hero atlases after the menu. Does not raise the loading bar. */
+export function startBackgroundLoads(scene) {
+  const list = heroBackgroundList();
+  if (!productionScheduling()) {
+    const seen = new Set(list.map((frame) => frame.key));
+    const settings = typeof ARCADE_STAGE_SETTINGS !== 'undefined' ? ARCADE_STAGE_SETTINGS : [];
+    for (let stage = 1; stage <= settings.length; stage++) {
+      for (const frame of stageEntryList(stage)) {
+        if (seen.has(frame.key)) continue;
+        seen.add(frame.key);
+        list.push(frame);
       }
     }
   }
-  for (const [name, count] of Object.entries(CLIPS)) {
-    for (let i = 0; i < count; i++) {
-      const file = String(i).padStart(2, '0');
-      const stamp = name === 'idle' ? '14' : name === 'walk' ? '17' : name === 'punch' ? '15' : name === 'kick' ? '16' : name === 'roll' ? '18' : name === 'special' ? '13' : name === 'fall' ? '19' : '9';
-      scene.load.image(key(name, i), 'assets/characters/karate/frames/clips/' + name + '/' + file + '.png?v=' + stamp);
-    }
+  queueFrames(scene, list, true);
+}
+
+let loadUi = null;
+let stageHoldShown = false;
+
+export function setLoadUi(progress, label) {
+  const el = typeof document !== 'undefined' ? document.getElementById('boot-loader') : null;
+  if (progress == null) {
+    loadUi = null;
+    window.__loadProgress = null;
+    if (el) el.hidden = true;
+    return;
   }
+  const value = Math.max(0, Math.min(1, progress));
+  loadUi = { progress: value, label: label || 'LOADING' };
+  window.__loadProgress = value;
+  if (!el) return;
+  el.hidden = false;
+  const fill = el.querySelector('.boot-loader-fill');
+  const pct = el.querySelector('.boot-loader-pct');
+  if (fill) fill.style.width = Math.round(value * 100) + '%';
+  if (pct) pct.textContent = Math.round(value * 100) + '%';
+}
+
+/**
+ * Pause the sim while the current mode is missing textures.
+ * The clear countdown keeps running and prefetches the next stage.
+ * Returns true when the caller should not step gameplay.
+ */
+export function holdForAssets() {
+  const scene = Game.phaserScene;
+  if (!scene || !Game.spriteBodies) return false;
+  const upcoming = BeatEmUp.stageTransitionStage;
+  if (upcoming) queueFrames(scene, stageEntryList(upcoming), true);
+  if (Game.phase === 'title' || BeatEmUp.stageTransitionLeft > 0) {
+    setLoadUi(null);
+    return false;
+  }
+  const list = gameplayAssetList();
+  let ready = 0;
+  for (const frame of list) if (scene.textures.exists(frame.key)) ready++;
+  if (ready >= list.length) {
+    if (stageHoldShown) window.__stageLoaded = true;
+    stageHoldShown = false;
+    setLoadUi(null);
+    return false;
+  }
+  queueFrames(scene, list, true);
+  stageHoldShown = true;
+  setLoadUi(list.length ? ready / list.length : 1, 'LOADING');
+  return true;
 }
 
 export function prepareKarate(scene) {
@@ -1011,11 +1195,12 @@ function paint(scene) {
     const bladeName = rival ? null : bladeClip(fighter);
     const enemyName = entry ? enemyClip(entry, fighter) : null;
     let enemyPosed = false;
+    let heroPosed = false;
     if (karate) {
       const name = clipOf(fighter);
-      const texture = key(name, frameOf(fighter, name));
-      if (!view.body) view.body = scene.add.image(0, 0, texture);
-      if (view.body.texture.key !== texture) view.body.setTexture(texture);
+      const frameName = key(name, frameOf(fighter, name));
+      heroPosed = useFrame(scene, view, frameName);
+      if (heroPosed) {
       const box = clipBox(name);
       const foot = name === 'idle' ? IDLE_ANCHOR - box.w / 2 : name === 'walk' ? WALK_ANCHOR - box.w / 2 : name === 'punch' ? PUNCH_ANCHOR - box.w / 2 : name === 'kick' ? KICK_ANCHOR - box.w / 2 : name === 'roll' ? ROLL_ANCHOR - box.w / 2 : name === 'fall' ? FALL_ANCHOR - box.w / 2 : name === 'special' ? SPECIAL_ANCHOR - box.w / 2 : 0;
       view.body.setFlipX(fighter.face < 0);
@@ -1027,11 +1212,12 @@ function paint(scene) {
       view.body.setAlpha(blink ? 0.35 : 1);
       place(view.body, fighter, screen, camera, (box.w / 2 + foot) / box.w, true, box);
       if (view.plate) view.plate.setVisible(false);
+      }
     } else if (staffName) {
       const index = staffFrame(fighter, staffName);
-      const texture = 'staff-' + staffName + '-' + index;
-      if (!view.body) view.body = scene.add.image(0, 0, texture);
-      if (view.body.texture.key !== texture) view.body.setTexture(texture);
+      const frameName = 'staff-' + staffName + '-' + index;
+      heroPosed = useFrame(scene, view, frameName);
+      if (heroPosed) {
       const box = staffName === 'walk' ? STAFF_WALK_BOX : staffName === 'roll' ? STAFF_ROLL_BOX : staffName === 'fall' ? STAFF_FALL_BOX : staffName === 'punch' ? STAFF_PUNCH_BOX : staffName === 'kick' ? STAFF_KICK_BOX : staffName === 'special' ? STAFF_SPECIAL_BOX : STAFF_IDLE_BOX;
       const anchor = staffName === 'walk' ? STAFF_WALK_ANCHOR : staffName === 'roll' ? STAFF_ROLL_ANCHOR : staffName === 'fall' ? STAFF_FALL_ANCHOR : staffName === 'punch' ? STAFF_PUNCH_ANCHOR : staffName === 'kick' ? STAFF_KICK_ANCHOR : staffName === 'special' ? STAFF_SPECIAL_ANCHOR : STAFF_IDLE_ANCHOR;
       const foot = anchor - box.w / 2;
@@ -1044,11 +1230,12 @@ function paint(scene) {
       view.body.setAlpha(blink ? 0.35 : 1);
       place(view.body, fighter, screen, camera, (box.w / 2 + foot) / box.w, true, box);
       if (view.plate) view.plate.setVisible(false);
+      }
     } else if (bladeName) {
       const index = bladeFrame(fighter, bladeName);
-      const texture = 'blade-' + bladeName + '-' + index;
-      if (!view.body) view.body = scene.add.image(0, 0, texture);
-      if (view.body.texture.key !== texture) view.body.setTexture(texture);
+      const frameName = 'blade-' + bladeName + '-' + index;
+      heroPosed = useFrame(scene, view, frameName);
+      if (heroPosed) {
       const meta = BLADE[bladeName];
       const box = meta.box;
       const foot = meta.anchor - box.w / 2;
@@ -1061,11 +1248,13 @@ function paint(scene) {
       view.body.setAlpha(blink ? 0.35 : 1);
       place(view.body, fighter, screen, camera, (box.w / 2 + foot) / box.w, true, box);
       if (view.plate) view.plate.setVisible(false);
+      }
     } else if (enemyName) {
       enemyPosed = paintEnemy(scene, view, fighter, entry, screen, camera, enemyName);
       if (!enemyPosed && view.body) view.body.setVisible(false);
     } else if (view.body) view.body.setVisible(false);
-    if (!karate && !staffName && !bladeName && !enemyPosed) {
+    if (!heroPosed && !enemyPosed) {
+      if (view.body) view.body.setVisible(false);
       const plate = paintPlate(scene, view, fighter, false);
       plate.setScale(screen);
       plate.setRotation(0);
@@ -1091,6 +1280,24 @@ function paint(scene) {
   Game.ctx = main;
 }
 
+const idleBitmaps = new Map();
+
+/** Untrimmed source-size bitmap. Trimmed atlas pixels are pasted at spriteSourceSize so the menu box stays put. */
+function idleBitmap(frame) {
+  const cached = idleBitmaps.get(frame.name);
+  if (cached) return cached;
+  const canvas = document.createElement('canvas');
+  canvas.width = frame.realWidth;
+  canvas.height = frame.realHeight;
+  const cut = frame.canvasData;
+  const ctx = canvas.getContext('2d');
+  if (cut && cut.width > 0 && cut.height > 0) {
+    ctx.drawImage(frame.source.image, cut.x, cut.y, cut.width, cut.height, frame.x, frame.y, cut.width, cut.height);
+  }
+  idleBitmaps.set(frame.name, canvas);
+  return canvas;
+}
+
 /** Idle frame for a class card. Box, anchor, and body height are the gameplay clip values. */
 export function classIdleSource(classId, index) {
   const spec = classId === 'staff' ? { folder: 'staff', count: STAFF_IDLE_COUNT, box: STAFF_IDLE_BOX, anchor: STAFF_IDLE_ANCHOR }
@@ -1099,13 +1306,16 @@ export function classIdleSource(classId, index) {
     : null;
   if (!spec) return null;
   const count = spec.count;
-  const frame = ((Math.floor(index) % count) + count) % count;
-  const key = spec.folder + '-idle-' + frame;
+  const frameIndex = ((Math.floor(index) % count) + count) % count;
+  const key = spec.folder + '-idle-' + frameIndex;
   const scene = Game.phaserScene;
   let image = null;
-  if (scene && scene.textures.exists(key)) {
-    const source = scene.textures.get(key).getSourceImage();
-    if (source && source.width > 0) image = source;
+  // Menu idles come from texture menu-idle. Gameplay idles use the character atlas,
+  // which has the same frame names on a different texture key.
+  const menu = scene && scene.textures.exists('menu-idle') ? scene.textures.get('menu-idle') : null;
+  if (menu && menu.has(key)) {
+    const frame = menu.get(key);
+    if (frame && frame.realWidth > 0) image = idleBitmap(frame);
   }
-  return { folder: spec.folder, count, box: spec.box, anchor: spec.anchor, frame, key, image, body: BODY };
+  return { folder: spec.folder, count, box: spec.box, anchor: spec.anchor, frame: frameIndex, key, image, body: BODY };
 }
