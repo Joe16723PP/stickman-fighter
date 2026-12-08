@@ -1148,8 +1148,11 @@ function clipBox(name) {
 }
 
 function place(image, fighter, screen, camera, originX, nudge, box) {
-  const shift = nudge ? fighter.drawNudgeX() : 0;
-  image.setPosition((fighter.x + shift - camera + (Game.drawShakeX || 0)) * screen, (fighter.groundY() + fighter.y + (Game.drawShakeY || 0)) * screen);
+  const screenX = (fighter.x - camera + (Game.drawShakeX || 0)) * screen;
+  const screenY = (fighter.groundY() + fighter.y + (Game.drawShakeY || 0)) * screen;
+  image.setPosition(screenX, screenY);
+  const shift = nudge ? (Game.mode === 'beatemup' ? BeatEmUp.downedShiftX(fighter, image) : fighter.drawNudgeX()) : 0;
+  image.setPosition(screenX + shift * screen, screenY);
   image.setDepth(100 + fighter.depth);
   image.setVisible(true);
   const frame = box || { w: FRAME_W, h: FRAME_H, baseline: BASELINE };

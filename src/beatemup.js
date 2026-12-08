@@ -278,6 +278,14 @@ export class BeatEmUp {
     return out;
   }
   static BOSS_CUE = true; // boss silhouette cue (draw-only)
+  /** Draw-only: a downed body's contact shadow is wider and flatter than a standing one. */
+  static DOWNED_SHADOW_W = 1.6;
+  static DOWNED_SHADOW_H = 0.6;
+  static DOWNED_BODY_SRC_W = 220; // widest lying frame in the atlases (Heavy 218), source px
+  static DOWNED_BODY_SRC_H = 80;  // tallest lying frame (Heavy 76), source px
+  static DOWNED_FALL_EASE_S = 0.28; // same fall duration Fighter.updateRagdoll uses
+  /** CSS px of clear air kept between a downed body (and its shadow) and every touch control. */
+  static CONTROL_CLEARANCE = 22;
   static pacing = {
     spawnInterval: 0.35,
     attackTell: { regular: 0.42, heavy: 0.55 },
@@ -1651,17 +1659,65 @@ export class BeatEmUp {
     ctx.stroke();
     ctx.restore();
   }
+  /** Same idea as downedFall() in phaser-actors.js: ragdoll, KO, or a knockdown state. */
+  static isDowned(f) {
+    return !!(f && (f.ragdollActive || f.hp <= 0 || f.state === 'ko' || f.state === 'knockdown'));
+  }
+  /** Contact-shadow radii for the current depth. Standing keeps the old formula; a downed body widens and flattens it. */
+  static shadowRadii(f) {
+    const bodyW = Math.max(36, 42 * Fighter.S);
+    const baseRw = (bodyW * 0.8) / 2;
+    const baseRh = Math.max(5, baseRw * 0.36);
+    if (!BeatEmUp.isDowned(f)) return { rw: baseRw, rh: baseRh, baseRw, baseRh };
+    return { rw: baseRw * BeatEmUp.DOWNED_SHADOW_W, rh: baseRh * BeatEmUp.DOWNED_SHADOW_H, baseRw, baseRh };
+  }
+  /** Draw-only horizontal shift (world px) keeping a downed sprite and its shadow 22 CSS px clear of the touch controls. */
+  static downedShiftX(fighter, image) {
+    if (!fighter) return 0;
+    if (!(Game.mode === 'beatemup' && Game.phase !== 'title' && BeatEmUp.isDowned(fighter))) {
+      fighter.downedShiftX = 0;
+      return 0;
+    }
+    const entry = BeatEmUp.entryFor(fighter);
+    const radii = entry
+      ? BeatEmUp.withDepth(entry, () => BeatEmUp.shadowRadii(fighter))
+      : BeatEmUp.shadowRadii(fighter);
+    const scale = Game.scale || 1;
+    const dpr = Game.fitDpr || 1;
+    const scaleX = Math.abs(image?.scaleX || 0);
+    // AC5: widest/tallest lying pose in source px, floored by the widened shadow half width.
+    const halfW = Math.max(0.5 * BeatEmUp.DOWNED_BODY_SRC_W * scaleX / dpr, radii.rw * scale);
+    const halfH = BeatEmUp.DOWNED_BODY_SRC_H * scaleX / dpr;
+    const floorY = (image?.y || 0) / dpr;
+    const bottom = floorY + radii.rh * scale;
+    const top = bottom - halfH;
+    const centre0 = (image?.x || 0) / dpr;
+    const clear = BeatEmUp.CONTROL_CLEARANCE;
+    const overlapsY = (btn) => !(bottom + clear <= btn.y || top - clear >= btn.y + btn.h);
+    let centre = centre0;
+    // Left controls first (push right), then the recomputed footprint against the right controls (push left).
+    for (const btn of Game.btns || []) {
+      if (btn.x + btn.w / 2 >= innerWidth / 2 || !overlapsY(btn)) continue;
+      centre = Math.max(centre, btn.x + btn.w + clear + halfW);
+    }
+    for (const btn of Game.btns || []) {
+      if (btn.x + btn.w / 2 < innerWidth / 2 || !overlapsY(btn)) continue;
+      centre = Math.min(centre, btn.x - clear - halfW);
+    }
+    const ease = fighter.ragdollActive ? Math.min(1, (fighter.ragdollElapsed || 0) / BeatEmUp.DOWNED_FALL_EASE_S) : 1;
+    fighter.downedShiftX = ((centre - centre0) / scale) * ease;
+    return fighter.downedShiftX;
+  }
   static drawFighter(ctx, entry) {
     BeatEmUp.withDepth(entry, () => {
       ctx.save();
       ctx.translate(-BeatEmUp.cameraX, 0);
-      const bodyW = Math.max(36, 42 * Fighter.S);
-      const rw = (bodyW * 0.8) / 2;
-      const rh = Math.max(5, rw * 0.36);
+      const radii = BeatEmUp.shadowRadii(entry.f);
+      const rw = radii.baseRw, rh = radii.baseRh;
       ctx.globalAlpha = 0.6;
       ctx.fillStyle = '#0E0F12';
       ctx.beginPath();
-      ctx.ellipse(entry.f.x, Game.GROUND + 1, rw, rh, 0, 0, Math.PI * 2);
+      ctx.ellipse(entry.f.x + (entry.f.downedShiftX || 0), Game.GROUND + 1, radii.rw, radii.rh, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
       BeatEmUp.drawDodgeArc(ctx, entry.f, entry.f.x, Game.GROUND + 1, rw);

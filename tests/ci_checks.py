@@ -3435,6 +3435,156 @@ HUD_LABELS = r'''() => {
   return out;
 }'''
 
+DOWNED_SHADOW = r'''() => {
+  // A downed fighter's contact shadow is 1.6x wider and 0.6x taller than the same
+  // fighter standing; standing keeps the pre-change formula at every depth.
+  const out = { pass: true, problems: [], rows: [] };
+  const fail = (msg) => { out.pass = false; out.problems.push(msg); };
+  const near = (a, b) => Math.abs(a - b) <= 1e-9;
+  const stand = (f) => {
+    f.ragdollActive = false; f.ragdollKO = false; f.ragdollElapsed = 0;
+    f.hp = 100; f.chip = 100; f.state = 'idle';
+  };
+  const down = (f) => {
+    f.ragdollActive = true; f.ragdollKO = true; f.ragdollElapsed = 1;
+    f.hp = 0; f.chip = 0; f.state = 'ko';
+  };
+  const probe = (entry) => {
+    const f = entry.f;
+    stand(f);
+    const standing = BeatEmUp.withDepth(entry, () => {
+      const r = BeatEmUp.shadowRadii(f);
+      const bodyW = Math.max(36, 42 * Fighter.S);
+      const rw = bodyW * 0.8 / 2;
+      return { rw: r.rw, rh: r.rh, baseRw: r.baseRw, baseRh: r.baseRh, refRw: rw, refRh: Math.max(5, rw * 0.36) };
+    });
+    down(f);
+    const downed = BeatEmUp.withDepth(entry, () => BeatEmUp.shadowRadii(f));
+    return { standing, downed };
+  };
+  try {
+    if (BeatEmUp.DOWNED_SHADOW_W !== 1.6 || BeatEmUp.DOWNED_SHADOW_H !== 0.6) fail('constants ' + BeatEmUp.DOWNED_SHADOW_W + 'x' + BeatEmUp.DOWNED_SHADOW_H);
+    Game.frame = function(){};
+    Game.fit();
+    Game.selectClass('freehand');
+    BeatEmUp.begin();
+    Game.frame = function(){};
+    Game.phase = 'fight'; Game.fighting = 1; Game.banner = ''; Game.bannerT = 0;
+    BeatEmUp.eventT = 0; BeatEmUp.stageIntroT = 0; BeatEmUp.stageOver = 0;
+    const player = BeatEmUp.playerEntry();
+    if (!player) { fail('no player entry'); return out; }
+    BeatEmUp.cast = [player];
+    const subjects = [['player', player]];
+    for (const depth of [0, 1]) subjects.push(['brawler d' + depth, BeatEmUp.makeEnemy('brawler', 420, depth)]);
+    for (const [label, entry] of subjects) {
+      for (const depth of [0, 1]) {
+        entry.depth = depth; entry.f.depth = depth;
+        const p = probe(entry);
+        if (!near(p.standing.rw, p.standing.refRw)) fail(label + ' d' + depth + ' standing rw ' + p.standing.rw + ' != ' + p.standing.refRw);
+        if (!near(p.standing.rh, p.standing.refRh)) fail(label + ' d' + depth + ' standing rh ' + p.standing.rh + ' != ' + p.standing.refRh);
+        if (!near(p.standing.baseRw, p.standing.refRw)) fail(label + ' d' + depth + ' standing baseRw ' + p.standing.baseRw + ' != ' + p.standing.refRw);
+        if (!near(p.standing.baseRh, p.standing.refRh)) fail(label + ' d' + depth + ' standing baseRh ' + p.standing.baseRh + ' != ' + p.standing.refRh);
+        if (!near(p.downed.baseRw, p.standing.refRw)) fail(label + ' d' + depth + ' downed baseRw ' + p.downed.baseRw + ' != ' + p.standing.refRw);
+        if (!near(p.downed.baseRh, p.standing.refRh)) fail(label + ' d' + depth + ' downed baseRh ' + p.downed.baseRh + ' != ' + p.standing.refRh);
+        if (!near(p.standing.rw, p.standing.baseRw) || !near(p.standing.rh, p.standing.baseRh)) fail(label + ' d' + depth + ' standing rw/rh != base');
+        if (!near(p.downed.rw, p.downed.baseRw * 1.6)) fail(label + ' d' + depth + ' downed rw ' + p.downed.rw);
+        if (!near(p.downed.rh, p.downed.baseRh * 0.6)) fail(label + ' d' + depth + ' downed rh ' + p.downed.rh);
+        if (!near(p.downed.rw, p.standing.rw * 1.6)) fail(label + ' d' + depth + ' downed rw ' + p.downed.rw);
+        if (!near(p.downed.rh, p.standing.rh * 0.6)) fail(label + ' d' + depth + ' downed rh ' + p.downed.rh);
+        out.rows.push({ who: label, depth, stand: +p.standing.rw.toFixed(3) + 'x' + +p.standing.rh.toFixed(3), down: +p.downed.rw.toFixed(3) + 'x' + +p.downed.rh.toFixed(3) });
+      }
+    }
+    stand(player.f); BeatEmUp.cast = [player]; BeatEmUp.downPending = 0; BeatEmUp.downTimer = 0;
+  } catch (err) { fail(String(err && err.stack || err)); }
+  return out;
+}'''
+
+DOWNED_CLEARANCE = r'''async () => {
+  // Downed bodies (KO / knockdown) are shifted horizontally (draw only) until their
+  // drawn footprint keeps 22 CSS px from every touch control. f.x must never move.
+  const out = { pass: true, problems: [], rows: [], minGap: null };
+  const fail = (msg) => { out.pass = false; out.problems.push(msg); };
+  const frame = () => new Promise(r => requestAnimationFrame(r));
+  const twoFrames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const waitFor = async (fn, ms = 8000) => {
+    const t0 = performance.now();
+    while (!fn()) {
+      if (performance.now() - t0 > ms) return false;
+      await frame();
+    }
+    return true;
+  };
+  try {
+    Game.selectClass('staff');
+    Game.startMatch();
+    if (!(await waitFor(() => Game.phase === 'fight'))) { fail('match did not reach fight'); return out; }
+    await waitFor(() => Game.phaserScene && Game.phaserScene.textures.exists('staff') && Game.phaserScene.textures.get('staff').has('staff-fall-0'));
+    const entry = BeatEmUp.playerEntry();
+    if (!entry) { fail('no player entry'); return out; }
+    const clearPlayer = () => {
+      const f = entry.f;
+      f.hp = 100; f.chip = 100; f.state = 'idle';
+      f.ragdollActive = false; f.ragdollKO = false; f.ragdollElapsed = 0; f.ragdollAngle = 0;
+      f.vx = 0; f.vy = 0; f.y = 0; f.grounded = true;
+      f.downedShiftX = 0;
+      BeatEmUp.downPending = 0; BeatEmUp.downTimer = 0;
+      BeatEmUp.cast = [entry]; BeatEmUp.waveSpawnQueue = [];
+    };
+    const visibleSprite = () => {
+      const list = (Game.phaserScene?.children?.list || []).filter(o =>
+        o.visible && o.type === 'Image' && o.texture && o.frame &&
+        o.depth >= 100 && o.depth <= 101.5 &&
+        o.texture.key !== 'hud-layer' && o.texture.key !== 'world-layer');
+      return list.find(o => o.texture.key === 'staff') || list[0] || null;
+    };
+    const footprint = (image) => {
+      const dpr = Game.fitDpr || 1;
+      const scale = Game.scale || 1;
+      const radii = BeatEmUp.withDepth(entry, () => BeatEmUp.shadowRadii(entry.f));
+      const scaleX = Math.abs(image.scaleX || 0);
+      const halfW = Math.max(0.5 * BeatEmUp.DOWNED_BODY_SRC_W * scaleX / dpr, radii.rw * scale);
+      const halfH = BeatEmUp.DOWNED_BODY_SRC_H * scaleX / dpr;
+      const bottom = (image.y || 0) / dpr + radii.rh * scale;
+      return { cx: (image.x || 0) / dpr, halfW, top: bottom - halfH, bottom };
+    };
+    const clear = BeatEmUp.CONTROL_CLEARANCE;
+    const gapTo = (fp, btn) => {
+      if (fp.bottom + clear <= btn.y || fp.top - clear >= btn.y + btn.h) return Infinity;
+      return Math.max(btn.x - (fp.cx + fp.halfW), (fp.cx - fp.halfW) - (btn.x + btn.w));
+    };
+    // Freeze the simulation between samples; the real-time render loop still paints.
+    Game.stop = 1e9;
+    const depths = [0, 0.5, 1];
+    const xs = Array.from({ length: 9 }, (_, i) => innerWidth * (0.05 + i * (0.90 / 8)));
+    for (const depth of depths) {
+      for (const screenX of xs) {
+        clearPlayer();
+        const f = entry.f;
+        entry.depth = depth; f.depth = depth;
+        f.x = BeatEmUp.cameraX + screenX / (Game.scale || 1);
+        const beforeX = f.x;
+        f.hp = 0; f.chip = 0;
+        f.startRagdoll({ x: f.x + 50 }, true);
+        f.ragdollElapsed = 1;
+        f.vx = 0; f.vy = 0; f.y = 0; f.grounded = true;
+        await twoFrames();
+        const image = visibleSprite();
+        if (!image) { fail('no visible player sprite depth ' + depth + ' x ' + screenX.toFixed(1)); continue; }
+        const fp = footprint(image);
+        let minGap = Infinity;
+        for (const btn of Game.btns || []) minGap = Math.min(minGap, gapTo(fp, btn));
+        if (minGap < clear - 0.5) fail('gap ' + minGap.toFixed(2) + 'px at depth ' + depth + ' x ' + screenX.toFixed(1));
+        if (Math.abs(f.x - beforeX) > 1e-6) fail('draw shift moved f.x at depth ' + depth + ' x ' + screenX.toFixed(1));
+        out.rows.push({ depth, x: +screenX.toFixed(1), gap: minGap === Infinity ? 'none' : +minGap.toFixed(2), shift: +(f.downedShiftX || 0).toFixed(2) });
+        if (minGap !== Infinity) out.minGap = out.minGap == null ? +minGap.toFixed(2) : Math.min(out.minGap, +minGap.toFixed(2));
+        clearPlayer();
+      }
+    }
+    Game.stop = 0;
+  } catch (err) { fail(String(err && err.stack || err)); }
+  return out;
+}'''
+
 PLAYER_DEFENSE_SIM = r'''() => {
   // Player-received hits read PLAYER_DEFENSE. Enemy burst stays on enemyBurstKO / enemyBurstWindow.
   const D = PLAYER_DEFENSE, STEP = Game.STEP, r = {};
@@ -3920,6 +4070,11 @@ def main():
             print('damage popups', json.dumps({k: v for k, v in popups.items() if k != 'pass'}))
             if not popups['pass']:
                 failures.append('Damage popups failed: expected 1.7 to show 2, 0.3 to show 1, and 74 to show 74, a second popup within 0.25s offset by +8,-14, a different target left at the anchor, and a popup 0.3s later back at the anchor')
+            downed_shadow = page.evaluate(DOWNED_SHADOW)
+            print('downed shadow', json.dumps({k: v for k, v in downed_shadow.items() if k != 'pass'}))
+            if not downed_shadow.get('pass'):
+                failures.append('Downed shadow failed: a downed fighter (player and Brawler, depths 0 and 1) must read shadowRadii 1.6x wider and 0.6x taller than the same fighter standing, and standing radii must keep bodyW = max(36, 42*Fighter.S), rw = bodyW*0.8/2, rh = max(5, rw*0.36): '
+                                + json.dumps({k: v for k, v in downed_shadow.items() if k != 'pass'}))
             page.close()
             for (w, h) in [(667, 375), (844, 390)]:
                 pg = browser.new_page(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=2)
@@ -3928,6 +4083,11 @@ def main():
                 print(f'clearance {w}x{h}', json.dumps(r))
                 if r['band']:
                     if r['band']['left'] < 0 or r['band']['right'] > w: failures.append(f'{w}x{h} beat em up band outside viewport: {r["band"]}')
+                clear_down = pg.evaluate(DOWNED_CLEARANCE)
+                print(f'downed clearance {w}x{h}', json.dumps({k: v for k, v in clear_down.items() if k != 'rows'}))
+                if not clear_down.get('pass'):
+                    failures.append(f'Downed clearance failed at {w}x{h}: a downed body (sprite + contact shadow) must keep at least 22 - 0.5 CSS px from every touch control for depths 0/0.5/1 across 5%..95% of the screen width without moving f.x: '
+                                    + json.dumps({k: v for k, v in clear_down.items() if k != 'rows'}))
                 pg.close()
             browser.close()
     finally:
